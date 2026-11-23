@@ -61,15 +61,18 @@ export default function NewsSplash() {
       aria-label="Welcome to The PR Gazette"
       onClick={() => dismiss('backdrop')}
     >
-      <div className="splash-rule-bar splash-rule-top" aria-hidden="true" />
-      <div className="splash-rule-bar splash-rule-bottom" aria-hidden="true" />
+      <iframe
+        className="splash-cloth"
+        src="/woven-cloth-opener.html"
+        title="The PR Gazette, woven into a banner of cloth"
+        sandbox="allow-scripts"
+        aria-hidden="true"
+        tabIndex={-1}
+      />
 
       <div className="splash-card">
+        <h1 className="sr-only">THE PR GAZETTE</h1>
         <p className="splash-edition">◆ &nbsp; Delivered This Morning &nbsp; ◆</p>
-
-        <h1 className="splash-title">THE PR GAZETTE</h1>
-
-        <div className="splash-sep" role="separator" />
 
         <div className="splash-body">
           {BODY_LINES.map((line, i) => (

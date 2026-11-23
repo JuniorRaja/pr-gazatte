@@ -653,16 +653,14 @@ html[data-splash]::before {
   position: fixed;
   inset: 0;
   z-index: 99997;
-  background: #0E0E0C;
-  background-image: radial-gradient(ellipse 80% 65% at 50% 45%, #1e1810 0%, transparent 65%);
+  background: #16090b;
 }
 
 .splash-root {
   position: fixed;
   inset: 0;
   z-index: 99999;
-  background: #0E0E0C;
-  background-image: radial-gradient(ellipse 80% 65% at 50% 45%, #1e1810 0%, transparent 65%);
+  background: #16090b;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -676,21 +674,27 @@ html[data-splash]::before {
   pointer-events: none;
 }
 
-.splash-rule-bar {
+.splash-cloth {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(to bottom, #C1272D 3px, rgba(193, 39, 45, 0.45) 3px, rgba(193, 39, 45, 0.45) 4px);
+  inset: 0;
+  width: 100%;
+  top: 72px;
+  height: max(52%, calc(100% - 340px));
+  border: 0;
+  pointer-events: none;
+  background: #16090b;
+  -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 88%, transparent 100%);
 }
-.splash-rule-top    { top: 44px; }
-.splash-rule-bottom { bottom: 44px; }
 
 .splash-card {
+  position: relative;
+  align-self: flex-end;
   text-align: center;
   max-width: 640px;
   width: 100%;
   cursor: default;
+  padding-bottom: 8px;
   animation: splashCardIn 0.55s 0.1s ease-out both;
 }
 
