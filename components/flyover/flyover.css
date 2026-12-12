@@ -1,0 +1,338 @@
+/* The PR Gazette — 3D flyover. Shared by /flyover and the standalone preview. */
+
+.fly {
+  --fly-w: 1200px;
+  --tilt: 0deg;
+  --tf: 0;
+  --chapter: #8a7c6e;
+  --chapter-rgb: 138, 124, 110;
+  --fly-ink: #0e0e0c;
+  --fly-cream: #f4efe6;
+  position: relative;
+}
+
+.fly-world,
+.fly-curl {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+}
+.fly-world { background: var(--fly-ink); }
+.fly-curl { z-index: 1; pointer-events: none; }
+.fly-wires { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.fly:not(.fly-ready) .fly-wires { display: none; }
+
+.fly-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  perspective-origin: 50% 50%;
+  pointer-events: none;
+}
+
+.fly-plate {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--fly-w);
+  transform-origin: 0 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Before the engine runs, the page reads as a normal flat paper */
+.fly:not(.fly-ready) .fly-stage { position: relative; perspective: none !important; overflow: visible; pointer-events: auto; }
+.fly:not(.fly-ready) .fly-plate { position: relative; left: auto; top: auto; margin: 0 auto; transform: none; }
+.fly:not(.fly-ready) .fly-spacer { display: none; }
+
+.fly-sheet {
+  position: relative;
+  width: var(--fly-w);
+  background: var(--bg);
+  color: var(--fg);
+  pointer-events: auto;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  transform: translateZ(0.5px);
+}
+.fly-glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--fly-w);
+  opacity: var(--tf, 0);
+  will-change: opacity;
+  box-shadow:
+    0 30px 120px rgba(0, 0, 0, 0.7),
+    0 0 180px rgba(var(--chapter-rgb), 0.28);
+  transition: box-shadow 0.8s;
+  pointer-events: none;
+}
+.fly-curling .fly-glow { display: none; }
+/* Print grain on the sheet itself (body overlays are fixed and flat) */
+.fly-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(180deg, transparent 0 3px, rgba(14, 14, 12, 0.03) 3px 4px);
+}
+.fly-curling .fly-sheet { transform: none; box-shadow: none; }
+
+.fly-spacer { width: 1px; pointer-events: none; }
+
+/* ── Bed: rulers, labels, callouts, registration marks ───────── */
+.fly-bed,
+.fly-type {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.fly-bed { opacity: var(--tf, 0); will-change: opacity; }
+/* Opacity on a 3D parent would flatten it, so fade the leaves */
+.fly-bed > *, .fly-type > * { position: absolute; }
+
+.fly-ruler {
+  width: 48px;
+  top: 0;
+  background:
+    repeating-linear-gradient(180deg, rgba(244, 239, 230, 0.55) 0 1px, transparent 1px 100px),
+    repeating-linear-gradient(180deg, rgba(244, 239, 230, 0.2) 0 1px, transparent 1px 20px);
+  background-size: 22px 100%, 10px 100%;
+  background-repeat: repeat-y;
+}
+.fly-ruler-left { background-position: right top, right top; }
+.fly-ruler-right { background-position: left top, left top; }
+.fly-ruler-num,
+.fly-ruler-sec {
+  position: absolute;
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateY(-50%);
+}
+/* Each tick names a thing in the section: 7.03 Atomic Habits */
+.fly-ruler-num {
+  font: 400 13px/1.2 var(--font-mono, 'JetBrains Mono'), ui-monospace, monospace;
+  color: rgba(244, 239, 230, 0.78);
+}
+.fly-ruler-num i { font-style: normal; color: rgba(244, 239, 230, 0.45); margin-right: 6px; }
+.fly-ruler-num::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 1px;
+  background: rgba(244, 239, 230, 0.7);
+}
+.fly-ruler-left .fly-ruler-num { right: 34px; padding-right: 0; }
+.fly-ruler-right .fly-ruler-num { left: 34px; }
+.fly-ruler-sec {
+  font: 700 15px/1 var(--font-condensed, 'Barlow Condensed'), sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fly-cream);
+  border-bottom: 2px solid var(--c);
+  padding-bottom: 4px;
+}
+.fly-ruler-sec b { color: var(--c); margin-right: 6px; }
+.fly-ruler-left .fly-ruler-sec { right: 34px; }
+.fly-ruler-right .fly-ruler-sec { left: 34px; }
+
+.fly-reg {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 1.5px solid rgba(244, 239, 230, 0.55);
+  border-radius: 50%;
+  background:
+    linear-gradient(rgba(244, 239, 230, 0.55), rgba(244, 239, 230, 0.55)) center / 1.5px 70px no-repeat,
+    linear-gradient(rgba(244, 239, 230, 0.55), rgba(244, 239, 230, 0.55)) center / 70px 1.5px no-repeat;
+}
+.fly-cmyk { display: grid; gap: 0; width: 36px; }
+.fly-cmyk i { display: block; height: 36px; }
+.fly-cmyk i:nth-child(1) { background: #00afec; }
+.fly-cmyk i:nth-child(2) { background: #ec008c; }
+.fly-cmyk i:nth-child(3) { background: #fff200; }
+.fly-cmyk i:nth-child(4) { background: #1a1a1a; outline: 1px solid rgba(244, 239, 230, 0.3); }
+.fly-cmyk i:nth-child(5) { background: rgba(244, 239, 230, 0.5); }
+.fly-cmyk i:nth-child(6) { background: rgba(244, 239, 230, 0.2); }
+
+.fly-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--fly-cream);
+  /* Rises off the bed into the air as its section arrives; wires hang from its inner edge */
+  transform-origin: var(--ox) 50%;
+  transform: translateY(-50%) translateZ(calc(var(--lift, 0) * 170px)) rotateX(calc(var(--tilt) * -0.9 * var(--lift, 0)));
+  opacity: calc(var(--tf, 0) * (0.25 + var(--lift, 0) * 0.75));
+  backface-visibility: hidden;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+}
+.fly-label-k {
+  font: 700 13px/1 var(--font-condensed, 'Barlow Condensed'), sans-serif;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.fly-label-t {
+  position: relative;
+  font: 900 var(--lt, 34px)/1.04 var(--font-display, 'Bodoni Moda'), serif;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.fly-label-d {
+  font: 400 15px/1.45 var(--font-source-serif, 'Source Serif 4'), serif;
+  color: rgba(244, 239, 230, 0.72);
+}
+.fly-page {
+  font: 900 64px/1 var(--font-display, 'Bodoni Moda'), serif;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(244, 239, 230, 0.35);
+  transform: translateY(-100%);
+}
+
+/* ── The section headline, lifted off the page ─────────────────
+   A copy sits exactly over the real headline; as the section arrives the
+   original fades and the copy stands up into the air on a cut of paper. */
+.fly-title {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.fly-title-lift {
+  display: grid;
+  transform-style: preserve-3d;
+  transform-origin: 50% 100%;
+  transform: translateZ(calc(1px + var(--lift, 0) * 180px)) rotateX(calc(var(--tilt) * -0.88 * var(--lift, 0)));
+}
+.fly-title-lift > * { grid-area: 1 / 1; }
+.fly-title-paper {
+  padding: var(--pad);
+  background: var(--paper, var(--bg, #f4efe6));
+  border-left: 6px solid var(--c);
+  box-shadow: 0 0 0 1px rgba(14, 14, 12, calc(var(--lift, 0) * 0.35));
+  opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 4));
+  backface-visibility: hidden;
+}
+.fly-title-paper > * { margin: 0 !important; }
+/* Paper thickness: slices behind the cut */
+.fly-title-edge {
+  display: block;
+  background: #cfc4b0;
+  transform: translateZ(calc(var(--k) * -2.5px));
+  opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 4));
+}
+.fly-title-shadow {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(0.8px) translateY(calc(var(--lift, 0) * 26px)) scale(calc(1 + var(--lift, 0) * 0.06));
+  background: rgba(0, 0, 0, 0.5);
+  filter: blur(22px);
+  opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.32);
+}
+/* ── Feature lifts: a photo or the main card rises off the paper as it passes ── */
+.fly-feature {
+  position: absolute;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.fly-feature-lift {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  /* Hovers up toward you and turns a little, like a print peeling off the page */
+  transform: translateZ(calc(1px + var(--lift, 0) * 110px)) rotateX(calc(var(--tilt) * -0.38 * var(--lift, 0)))
+    rotateY(calc(var(--sx, 1) * var(--lift, 0) * 6deg));
+  opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 4));
+  backface-visibility: hidden;
+}
+.fly-feature-lift > * {
+  box-shadow: 0 0 0 1px rgba(14, 14, 12, calc(var(--lift, 0) * 0.3)), 0 0 0 calc(var(--lift, 0) * 6px) var(--bg, #f4efe6);
+}
+.fly-feature-shadow {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(0.8px) translateY(calc(var(--lift, 0) * 24px));
+  background: rgba(0, 0, 0, 0.5);
+  filter: blur(22px);
+  opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.4);
+}
+.fly-ruler-sec:empty { width: 70px; padding: 0; }
+
+/* The big filler watermark would be a third copy of the section name */
+.fly .sf-watermark { display: none; }
+
+/* ── HUD ─────────────────────────────────────────────────────── */
+.fly-hud {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 12px;
+  background: rgba(14, 14, 12, 0.82);
+  color: var(--fly-cream);
+  border: 1px solid rgba(244, 239, 230, 0.25);
+  border-top: 3px solid var(--chapter);
+  backdrop-filter: blur(6px);
+  font: 400 12px/1.3 var(--font-mono, 'JetBrains Mono'), ui-monospace, monospace;
+  transition: border-color 0.6s;
+}
+.fly-hud-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.fly-hud-brand { font: 700 14px/1 var(--font-condensed, 'Barlow Condensed'), sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.fly-hud-depth i { font-style: normal; color: var(--chapter); }
+.fly-hud button,
+.fly-hud a {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(244, 239, 230, 0.4);
+  background: transparent;
+  color: var(--fly-cream);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.fly-hud button[aria-pressed='true'] { background: var(--fly-cream); color: var(--fly-ink); }
+.fly-hud button:focus-visible,
+.fly-hud a:focus-visible { outline: 2px solid var(--chapter); outline-offset: 2px; }
+.fly-hud-note { color: rgba(244, 239, 230, 0.75); max-width: 52ch; }
+
+.fly-progress {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 3px;
+  z-index: 21;
+  background: var(--chapter);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+.fly-noworld .fly-world { background: radial-gradient(ellipse at 50% 30%, #1d1a16, #0e0e0c 70%); }
+
+@media (max-width: 759px) {
+  .fly-hud { left: 8px; right: 8px; bottom: 8px; max-width: none; padding: 8px 10px; }
+  .fly-hud-brand { display: none; }
+
+  .fly-title-lift { transform: translateZ(calc(1px + var(--lift, 0) * 80px)) rotateX(calc(var(--tilt) * -0.82 * var(--lift, 0))); }
+  .fly-ruler-num, .fly-ruler-sec { max-width: 120px; font-size: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fly-plate { will-change: auto; }
+}

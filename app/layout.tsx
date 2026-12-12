@@ -1,32 +1,48 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
-import { Bodoni_Moda, Source_Serif_4, Barlow_Condensed, JetBrains_Mono } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 
-const bodoni = Bodoni_Moda({
-  subsets: ['latin'],
-  weight: ['600', '700', '900'],
-  style: ['normal', 'italic'],
+// Fonts ship with the repo (latin subset, woff2) so builds never download from Google Fonts
+const bodoni = localFont({
+  src: [
+    { path: './fonts/bodoni-moda-latin.woff2', weight: '600 900', style: 'normal' },
+    { path: './fonts/bodoni-moda-italic-latin.woff2', weight: '600 900', style: 'italic' },
+  ],
+  // Same family name Google used, so inline styles that name it still match
+  declarations: [{ prop: 'font-family', value: "'Bodoni Moda'" }],
   variable: '--font-display',
   display: 'swap',
 })
 
-const sourceSerif = Source_Serif_4({
-  subsets: ['latin'],
+const sourceSerif = localFont({
+  src: './fonts/source-serif-4-latin.woff2',
+  weight: '200 900',
+  style: 'normal',
+  // Same family name Google used, so inline styles that name it still match
+  declarations: [{ prop: 'font-family', value: "'Source Serif 4'" }],
   variable: '--font-source-serif',
   display: 'swap',
 })
 
-const barlow = Barlow_Condensed({
-  subsets: ['latin'],
-  weight: ['400', '600', '700'],
+const barlow = localFont({
+  src: [
+    { path: './fonts/barlow-condensed-400-latin.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/barlow-condensed-600-latin.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/barlow-condensed-700-latin.woff2', weight: '700', style: 'normal' },
+  ],
+  // Same family name Google used, so inline styles that name it still match
+  declarations: [{ prop: 'font-family', value: "'Barlow Condensed'" }],
   variable: '--font-condensed',
   display: 'swap',
 })
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400'],
+const jetbrainsMono = localFont({
+  src: './fonts/jetbrains-mono-400-latin.woff2',
+  weight: '400',
+  style: 'normal',
+  // Same family name Google used, so inline styles that name it still match
+  declarations: [{ prop: 'font-family', value: "'JetBrains Mono'" }],
   variable: '--font-mono',
   display: 'swap',
 })

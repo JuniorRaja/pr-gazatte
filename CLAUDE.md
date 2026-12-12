@@ -18,7 +18,7 @@ See `.planning/ROADMAP.md` for the full phase plan.
 - **CSS ticker** — `SkillsTicker` uses CSS `@keyframes`, NOT Framer Motion (performance on mobile)
 - **`data-theme` on `<html>`** — Color modes via CSS custom properties, NOT inline styles or React state props
 - **Inline blocking `<script>` in `<head>`** — Reads localStorage and sets `data-theme` before first paint to prevent FOUC
-- **`next/font/google`** — Fonts loaded at build time, NOT CDN link tags
+- **`next/font/local`** — Font files live in `app/fonts/` (latin woff2), so builds never download from Google. NOT CDN link tags
 - **Standard Vercel deploy** — Do NOT use `output: 'export'` (breaks `next/image` optimizer)
 
 ## Critical Rules
