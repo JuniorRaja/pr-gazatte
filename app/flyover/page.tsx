@@ -52,7 +52,7 @@ export default function FlyoverPage() {
       <FlySection title="Books" kicker="P.7 · Reviews" dek="A bookshelf with opinions." object="books" accent={M}>
         <BooksReview />
       </FlySection>
-      <FlySection title="Travel" kicker="P.8 · Dispatches" dek="Stamps in the passport." object="globe" accent={Y}>
+      <FlySection title="Travel" kicker="P.8 · Dispatches" dek="Stamps in the passport." object="airliner" accent={Y}>
         <Travel />
       </FlySection>
       <FlySection title="Off-Duty" kicker="P.9 · Curiosities" dek="A cabinet of curiosities." object="coins" accent={K}>

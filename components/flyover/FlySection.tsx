@@ -11,6 +11,7 @@ type Prop =
   | 'camera'
   | 'books'
   | 'globe'
+  | 'airliner'
   | 'cup'
   | 'envelope'
 

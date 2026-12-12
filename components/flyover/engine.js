@@ -79,6 +79,7 @@ const COMPANION = {
   camera: 'reel',
   books: 'lamp',
   globe: 'plane',
+  airliner: 'plane', // travel: the flight, with a big paper plane riding alongside
   cup: 'record',
   envelope: 'postbox',
 }
@@ -209,6 +210,24 @@ function buildProp(THREE, kind, mat) {
       add(wire(new THREE.ConeGeometry(80, 90, 14, 1, true)), 0, 150, 0)
       g.add(segs([0, 105, 0, 60, 0, 0, 60, 0, 0, -10, -110, 0]))
       add(wire(new THREE.CylinderGeometry(80, 90, 14, 16, 1)), -10, -118, 0)
+      break
+    }
+    case 'airliner': {
+      // Passenger jet: fuselage, nose and tail cones, swept wings, fin, stabilisers, two engines
+      const poly = (pts) => {
+        const a = []
+        pts.forEach((p, i) => a.push(...p, ...pts[(i + 1) % pts.length]))
+        return segs(a)
+      }
+      add(wire(new THREE.CylinderGeometry(30, 30, 330, 14, 5)), 0, 0, 0, 0, 0, Math.PI / 2)
+      add(wire(new THREE.ConeGeometry(30, 80, 14, 2)), 205, 0, 0, 0, 0, -Math.PI / 2)
+      add(wire(new THREE.ConeGeometry(30, 60, 14, 1)), -195, 6, 0, 0, 0, Math.PI / 2)
+      for (const k of [1, -1]) {
+        g.add(poly([[50, -4, 28 * k], [-40, -4, 250 * k], [-80, -4, 250 * k], [-30, -4, 28 * k]]))
+        g.add(poly([[-150, 4, 24 * k], [-200, 4, 100 * k], [-222, 4, 100 * k], [-205, 4, 24 * k]]))
+        add(wire(new THREE.CylinderGeometry(15, 17, 64, 10, 1)), 10, -30, 105 * k, 0, 0, Math.PI / 2)
+      }
+      g.add(poly([[-140, 26, 0], [-200, 120, 0], [-228, 120, 0], [-210, 26, 0]]))
       break
     }
     case 'plane': {
@@ -568,7 +587,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
           copy.style.height = f.r.h + 'px'
           copy.style.opacity = '1'
           wrap.lastChild.appendChild(copy)
-          sec.features.push({ wrap, orig: f.n, y: f.r.y, h: f.r.h, lift: -1 })
+          sec.features.push({ wrap, orig: f.n, y: f.r.y, h: f.r.h, r: f.r, sx: left ? -1 : 1, lift: -1 })
         }
       }
     })
@@ -699,7 +718,10 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       else {
         const m160 = state.margin(160)
         const cm = m160 * 0.6
-        place(COMPANION[sec.object] || 'plane', left ? W + cm : -cm, sec.top + 760, 160, Math.max(0.32, Math.min(0.55, m160 / 500)), 0.5)
+        const comp = COMPANION[sec.object] || 'plane'
+        // The paper plane beside the jet flies bigger
+        const cs = Math.max(0.32, Math.min(0.55, m160 / 500)) * (sec.object === 'airliner' ? 1.6 : 1)
+        place(comp, left ? W + cm : -cm, sec.top + 760, 160, cs, 0.5)
       }
     })
 
@@ -840,6 +862,50 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       if (sec.headEl) sec.headEl.style.opacity = l > 0.002 ? String(1 - Math.min(1, l * 4) * state.tiltF) : ''
 
       sec.labelEl?.style.setProperty('--lift', v)
+    }
+  }
+
+  // Strings pass behind photos: cut each photo's on-screen shape out of the string layer
+  const HV = new THREE.Vector3()
+  let lastClip = ''
+  function cutPhotoHoles() {
+    const { vw, vh, s } = state
+    inner.updateWorldMatrix(true, false)
+    camera.updateMatrixWorld()
+    const rad = Math.PI / 180
+    let path = ''
+    for (const sec of state.sections) {
+      if (!sec.features || sec.top > s + vh * 3 || sec.top + sec.height < s - vh * 2) continue
+      for (const f of sec.features) {
+        const r = f.r
+        const l = Math.max(0, f.lift)
+        const a = -0.38 * state.tilt * l * rad
+        const b = (f.sx || 1) * l * 6 * rad
+        const pts = []
+        let bad = false
+        for (const [dx, dy] of [[-r.w / 2, -r.h], [r.w / 2, -r.h], [r.w / 2, 0], [-r.w / 2, 0]]) {
+          const x1 = dx * Math.cos(b)
+          const z1 = -dx * Math.sin(b)
+          const y2 = dy * Math.cos(a) - z1 * Math.sin(a)
+          const z2 = dy * Math.sin(a) + z1 * Math.cos(a) + 1 + l * 110
+          HV.set(r.x + r.w / 2 + x1, -(r.y + r.h + y2), z2).applyMatrix4(inner.matrixWorld).project(camera)
+          if (HV.z > 1 || HV.z < -1) { bad = true; break }
+          pts.push([(HV.x + 1) / 2 * vw, (1 - HV.y) / 2 * vh])
+        }
+        if (bad) continue
+        const cx = pts.reduce((q, p) => q + p[0], 0) / 4
+        const cy = pts.reduce((q, p) => q + p[1], 0) / 4
+        if (Math.max(...pts.map((p) => p[0])) < 0 || Math.min(...pts.map((p) => p[0])) > vw || Math.max(...pts.map((p) => p[1])) < 0 || Math.min(...pts.map((p) => p[1])) > vh) continue
+        path += ' M' + pts.map((p) => {
+          const d = Math.hypot(p[0] - cx, p[1] - cy) || 1
+          return `${(p[0] + (p[0] - cx) / d * 10).toFixed(1)} ${(p[1] + (p[1] - cy) / d * 10).toFixed(1)}`
+        }).join(' L') + 'Z'
+      }
+    }
+    const clip = path ? `path(evenodd, "M0 0H${vw}V${vh}H0Z${path}")` : 'none'
+    if (clip !== lastClip) {
+      wireCanvas.style.clipPath = clip
+      lastClip = clip
     }
   }
 
@@ -990,6 +1056,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       dust.geometry.attributes.position.needsUpdate = true
     }
     updateWires(t, dt)
+    if (wireRenderer) cutPhotoHoles()
     camera.layers.set(0)
     renderer.render(scene, camera)
     if (wireRenderer) {
