@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 type Prop =
   | 'press'
   | 'quill'
+  | 'chart'
+  | 'coins'
   | 'rack'
   | 'briefcase'
   | 'flask'

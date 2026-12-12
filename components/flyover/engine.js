@@ -65,12 +65,16 @@ export function htmlInCanvasSupport() {
 
 /* ── Wireframe props ─────────────────────────────────────────── */
 
-// Each desk gets a main prop and a smaller companion on the other side.
+// Each desk gets a hub prop (its strings come from it) and a companion on the other side,
+// both picked to match what the section is about.
 const COMPANION = {
-  press: 'bundle',
-  quill: 'inkpot',
-  rack: 'tower',
-  briefcase: 'clock',
+  press: 'bundle', // front page: printing press + bundled papers
+  quill: 'inkpot', // op-ed: the writer's desk
+  chart: 'chip', // tech desk "stack report": a market chart + a chip
+  rack: 'flask', // lab report: the one VM + experiments
+  briefcase: 'stairs', // career: six roles, six steps
+  coins: 'perfume', // off-duty: the collector + the nose
+  tower: 'rack',
   flask: 'molecule',
   camera: 'reel',
   books: 'lamp',
@@ -224,6 +228,53 @@ function buildProp(THREE, kind, mat) {
       add(edges(new THREE.BoxGeometry(80, 12, 4)), 0, 50, 72)
       break
     }
+    case 'chart': {
+      // Candlestick chart for the Stack Report: wicks, bodies and a trend line
+      const xs = [-150, -100, -50, 0, 50, 100, 150]
+      const hs = [60, 110, 80, 150, 120, 190, 230]
+      xs.forEach((x, i) => {
+        const h = hs[i]
+        add(edges(new THREE.BoxGeometry(26, h, 26)), x, h / 2 - 100, 0)
+        g.add(segs([x, h - 100, 0, x, h - 60 + (i % 2) * 20, 0]))
+      })
+      g.add(segs([-180, -100, 0, 190, -100, 0, -180, -100, 0, -180, 170, 0]))
+      const tr = []
+      xs.forEach((x, i) => i && tr.push(xs[i - 1], hs[i - 1] - 70, 30, x, hs[i] - 70, 30))
+      g.add(segs(tr))
+      g.add(segs([150, 160, 30, 175, 150, 30, 150, 160, 30, 158, 135, 30]))
+      break
+    }
+    case 'chip': {
+      add(edges(new THREE.BoxGeometry(170, 22, 170)))
+      add(edges(new THREE.BoxGeometry(80, 26, 80)), 0, 4, 0)
+      const pins = []
+      for (let k = -3; k <= 3; k++) {
+        const o = k * 22
+        pins.push(o, 0, 85, o, -20, 120, o, 0, -85, o, -20, -120, 85, 0, o, 120, -20, o, -85, 0, o, -120, -20, o)
+      }
+      g.add(segs(pins))
+      break
+    }
+    case 'stairs': {
+      // Six steps up, a flag on the top one
+      for (let k = 0; k < 6; k++) add(edges(new THREE.BoxGeometry(60, 34 + k * 34, 110)), -150 + k * 60, -120 + (34 + k * 34) / 2, 0)
+      g.add(segs([150, 84, 0, 150, 190, 0, 150, 190, 0, 210, 170, 0, 210, 170, 0, 150, 150, 0]))
+      break
+    }
+    case 'perfume': {
+      add(lathe([[0, -110], [80, -110], [92, -80], [92, 20], [60, 50], [26, 60], [26, 90], [0, 90]], 12))
+      add(wire(new THREE.CylinderGeometry(34, 34, 50, 10, 1)), 0, 115, 0)
+      add(wire(new THREE.SphereGeometry(40, 10, 8)), 120, 30, 0)
+      g.add(segs([92, 30, 0, 84, 30, 0]))
+      break
+    }
+    case 'coins': {
+      // A stack of coins and one standing up
+      for (let k = 0; k < 6; k++) add(wire(new THREE.CylinderGeometry(70, 70, 14, 22, 1)), (k % 2) * 6, -90 + k * 16, 0)
+      add(wire(new THREE.CylinderGeometry(70, 70, 14, 22, 1)), 160, -20, 0, Math.PI / 2, 0, 0.3)
+      add(wire(new THREE.RingGeometry(40, 52, 22, 1)), 160, -20, 9, 0, 0, 0.3)
+      break
+    }
     default: {
       add(wire(new THREE.TorusKnotGeometry(80, 18, 64, 6)))
     }
@@ -345,63 +396,86 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     state.vh = window.innerHeight
     state.calm = state.vw < 760
     state.tiltMax = state.calm ? 26 : 46
-    state.pullMax = state.calm ? 110 : 260
+    // Desktop: push the paper further back so the margins have room for the art
+    state.pullMax = state.calm ? 110 : 430
     state.P = Math.max(state.calm ? 700 : 900, state.vh * (state.calm ? 1.1 : 1.3))
-    const W = state.calm ? Math.round(state.vw * 0.86) : Math.round(Math.min(1200, state.vw * 0.8))
+    const W = state.calm ? Math.round(state.vw * 0.86) : Math.round(Math.min(1160, Math.max(980, state.vw * 0.7)))
     root.style.setProperty('--fly-w', W + 'px')
     stage.style.perspective = state.P + 'px'
     state.W = W
     state.H = sheet.offsetHeight
     glow.style.height = state.H + 'px'
     spacer.style.height = state.H + 'px'
+    const nums = sheet.querySelectorAll('[data-fly-section]').length
     state.sections = [...sheet.querySelectorAll('[data-fly-section]')].map((node, i) => {
+      const kicker = node.dataset.kicker || ''
       const sec = {
         node,
         i,
         top: node.offsetTop,
         height: node.offsetHeight,
         title: node.dataset.title || '',
-        kicker: node.dataset.kicker || '',
+        kicker,
         dek: node.dataset.dek || '',
         object: node.dataset.object || '',
         accent: node.dataset.accent || '#C1272D',
-        side: i % 2 === 0 ? 'right' : 'left',
+        side: i % 2 === 0 ? 'left' : 'right',
+        page: (kicker.match(/P\.(\d+)/) || [, String(i + 1)])[1],
         lift: -1,
+        items: [],
         targets: [],
       }
-      // Wire targets: headings, quotes and pictures inside the section
-      const cands = [...node.querySelectorAll('h1, h2, h3, blockquote, img, [class*="drop-cap"]')]
-        .map((n) => offsetIn(n, sheet))
-        .filter((r) => r.w > 20 && r.y < sec.top + Math.min(sec.height, 1500))
+      // Sub-items: the section's own headings and bold names (articles, projects, books, places)
+      const seen = new Set()
+      const cands = []
+      for (const n of node.querySelectorAll('h1, h2, h3, h4, strong, b, [style*="font-weight:700"], [style*="font-weight:800"], [style*="font-weight:900"]')) {
+        const text = (n.textContent || '').replace(/\s+/g, ' ').trim()
+        if (text.length < 3 || text.length > 40 || seen.has(text.toLowerCase())) continue
+        if (/·|page \d/i.test(text) || /^the$/i.test(text)) continue
+        if (!n.offsetParent) continue
+        const r = offsetIn(n, sheet)
+        if (r.w < 12 || r.h < 6 || r.y > sec.top + sec.height - 20) continue
+        seen.add(text.toLowerCase())
+        cands.push({ ...r, text })
+      }
       cands.sort((a, b) => a.y - b.y)
-      const max = state.calm ? 3 : 7
-      const pick = []
-      const stepPick = Math.max(1, Math.floor(cands.length / max))
-      for (let k = 0; k < cands.length && pick.length < max; k += stepPick) pick.push(cands[k])
-      if (!pick.length) pick.push({ x: W * 0.3, y: sec.top + 40, w: W * 0.4, h: 20 })
-      sec.targets = pick.map((r) => ({
-        x: sec.side === 'left' ? r.x + Math.min(24, r.w * 0.1) : r.x + r.w - Math.min(24, r.w * 0.1),
-        y: r.y + Math.min(18, r.h / 2),
-      }))
+      const gap = state.calm ? 260 : 120
+      for (const c of cands) {
+        const last = sec.items[sec.items.length - 1]
+        if (last && c.y - last.y < gap) continue
+        sec.items.push(c)
+        if (sec.items.length >= (state.calm ? 4 : 12)) break
+      }
+      if (!sec.items.length) sec.items.push({ x: W * 0.3, y: sec.top + 40, w: W * 0.4, h: 20, text: sec.title })
+      // Strings land on the near edge of up to 7 of those items, spread through the section
+      const maxT = state.calm ? 3 : 7
+      const stepT = Math.max(1, sec.items.length / maxT)
+      for (let k = 0; k < sec.items.length && sec.targets.length < maxT; k += stepT) {
+        const r = sec.items[Math.floor(k)]
+        sec.targets.push({
+          x: sec.side === 'left' ? r.x - 6 : r.x + r.w + 6,
+          y: r.y + Math.min(14, r.h / 2),
+        })
+      }
+      sec.nums = nums
       return sec
     })
   }
 
   /* ── Bed (flat on the plate) and the air layer ───────────── */
   const LABEL_Z = 230
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
   function buildBed() {
     const { W, H, sections, calm } = state
     bed.innerHTML = ''
     typeLayer.innerHTML = ''
-    // Rulers on both edges
+    // Rulers on both edges; the numbers are the section's own contents (3.04 · Sapiens)
+    const rulers = {}
     for (const side of ['left', 'right']) {
       const r = el('div', `fly-ruler fly-ruler-${side}`, bed)
       r.style.height = H + 'px'
       r.style.left = (side === 'left' ? -64 : W + 16) + 'px'
-      for (let y = 500; y < H; y += 500) {
-        const lab = el('span', 'fly-ruler-num', r, String(y))
-        lab.style.top = y + 'px'
-      }
+      rulers[side] = r
     }
     // Registration marks + CMYK proof strips along the margins
     for (let y = 0; y < H; y += 1600) {
@@ -416,35 +490,42 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     }
     sections.forEach((sec) => {
       const left = sec.side === 'left'
-      // Page number printed on the bed
+      // Contents run down the ruler on the side away from the strings
+      const idxSide = left ? 'right' : 'left'
+      const head = el('span', 'fly-ruler-sec', rulers[idxSide], `<b>P.${esc(sec.page)}</b> ${esc(sec.title || sec.kicker)}`)
+      head.style.cssText = `top:${sec.top}px;--c:${sec.accent}`
+      sec.items.forEach((it, k) => {
+        const n = el('span', 'fly-ruler-num', rulers[idxSide], `<i>${esc(sec.page)}.${String(k + 1).padStart(2, '0')}</i> ${esc(it.text)}`)
+        n.style.top = it.y + Math.min(12, it.h / 2) + 'px'
+      })
       if (!calm) {
-        const pg = el('div', 'fly-page', bed, sec.kicker.split('·')[0].trim())
-        pg.style.cssText = `left:${left ? -420 : W + 110}px;top:${sec.top - 10}px;width:310px;text-align:${left ? 'right' : 'left'};--c:${sec.accent}`
+        const pg = el('div', 'fly-page', bed, `P.${esc(sec.page)}`)
+        pg.style.cssText = `left:${left ? -430 : W + 120}px;top:${sec.top - 10}px;width:310px;text-align:${left ? 'right' : 'left'};--c:${sec.accent}`
       }
-      // Floating label in the air beside the section; wires start at its inner edge
-      const labelW = calm ? 0 : Math.min(320, W * 0.3)
+      // Floating label in the air beside the section; its leader string starts at the inner edge
+      const labelW = calm ? 0 : Math.min(300, W * 0.28)
       if (calm) {
         sec.anchor = { x: left ? -16 : W + 16, y: sec.top + 60 }
       } else {
-        const lx = left ? -labelW - 170 : W + 170
-        const ly = sec.top + 150
+        const lx = left ? -labelW - 150 : W + 150
+        const ly = sec.top + 170
         const lab = el('div', 'fly-label', typeLayer)
         lab.style.cssText = `left:${lx}px;top:${ly}px;width:${labelW}px;--c:${sec.accent};--ox:${left ? '100%' : '0%'};text-align:${left ? 'right' : 'left'}`
-        lab.innerHTML = `<span class="fly-label-k">${sec.kicker}</span><span class="fly-label-t">${sec.title}</span><span class="fly-label-d">${sec.dek}</span>`
+        lab.innerHTML = `<span class="fly-label-k">${esc(sec.kicker)}</span><span class="fly-label-t" data-echo="${esc(sec.title)}">${esc(sec.title)}</span><span class="fly-label-d">${esc(sec.dek)}</span>`
         sec.labelEl = lab
-        sec.anchor = { x: left ? lx + labelW + 14 : lx - 14, y: ly }
+        sec.anchor = { x: left ? lx + labelW + 12 : lx - 12, y: ly }
       }
-      // Movable type: the section title, lying on the page until the section arrives
+      // The section's headline as a slab of ink-black type that stands up off the page
       if (sec.title && sec.i > 0) {
         const t = el('div', 'fly-title', typeLayer)
-        const x = left ? W * 0.05 : W * 0.95
-        t.style.cssText = `left:${x}px;top:${sec.top - 6}px;--c:${sec.accent};--ax:${left ? '0%' : '-100%'};--lift:0`
-        const layers = calm ? 4 : 10
-        let inner = ''
-        for (let k = layers; k >= 0; k--) {
-          inner += `<span class="fly-title-l${k === 0 ? ' fly-title-face' : ''}" style="--k:${k}">${sec.title}</span>`
-        }
-        t.innerHTML = `<div class="fly-title-shadow">${sec.title}</div><div class="fly-title-3d">${inner}</div>`
+        const x = left ? W * 0.04 : W * 0.96
+        t.style.cssText = `left:${x}px;top:${sec.top - 6}px;--c:${sec.accent};--ax:${left ? '0%' : '-100%'};--ry:${left ? 1 : -1};--lift:0`
+        const layers = calm ? 3 : 7
+        let edgesHtml = ''
+        for (let k = layers; k >= 1; k--) edgesHtml += `<i class="fly-title-edge" style="--k:${k}"></i>`
+        const cardInner = `<div class="fly-title-flag"><span>${esc(sec.kicker)}</span><span>The PR Gazette</span></div><div class="fly-title-head">${esc(sec.title)}</div><div class="fly-title-dek">${esc(sec.dek)}</div>`
+        // The shadow holds an invisible copy of the card so it is exactly the card's size
+        t.innerHTML = `<div class="fly-title-shadow"><div>${cardInner}</div></div><div class="fly-title-3d">${edgesHtml}<div class="fly-title-card">${cardInner}</div></div>`
         sec.titleEl = t
       }
     })
@@ -545,37 +626,41 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     inner.add(buildSkyline(THREE, creamMat(0.28), -1200, H + 1200, calm ? W * 1.15 : W * 2.15, calm))
     if (!calm) inner.add(buildSkyline(THREE, creamMat(0.16), -1200, H + 1200, -W * 1.55, calm))
 
-    // Props: a main prop and a companion for every section, on both sides
+    // Props: a hub object on the strings' side (it moves and casts the strings) and a companion opposite
     state.sections.forEach((sec, i) => {
       if (!sec.object) return
       const accent = new THREE.Color(sec.accent).lerp(new THREE.Color(CREAM), 0.5)
-      const left = sec.side !== 'left'
+      const left = sec.side === 'left'
       const place = (kind, x, y, z, s, op) => {
         const m = creamMat(op)
         m.color = accent.clone()
         const p = buildProp(THREE, kind, m)
         p.scale.setScalar(s)
         p.position.set(x, -y, z)
-        p.userData = { z, phase: i * 1.7 + x * 0.001, spin: 0.16 + ((i + (x > 0 ? 1 : 0)) % 3) * 0.07 }
+        p.userData = { x, y, z, s, phase: i * 1.7 + x * 0.001, spin: 0.16 + ((i + (x > 0 ? 1 : 0)) % 3) * 0.07 }
         inner.add(p)
         props.push(p)
+        return p
       }
-      if (calm) {
-        place(sec.object, left ? -W * 0.3 : W * 1.3, sec.top + 260, 130, 0.42, 0.6)
-        place(COMPANION[sec.object] || 'plane', left ? W * 1.32 : -W * 0.32, sec.top + 700, 160, 0.36, 0.45)
-      } else {
-        place(sec.object, left ? -W * 0.58 : W * 1.58, sec.top + 280, 220, 1, 0.65)
-        place(COMPANION[sec.object] || 'plane', left ? W * 1.62 : -W * 0.62, sec.top + 820, 300, 0.8, 0.5)
-      }
+      const hubX = calm ? (left ? -W * 0.3 : W * 1.3) : left ? -W * 0.62 : W * 1.62
+      const hub = place(sec.object, hubX, sec.top + 320, calm ? 140 : 260, calm ? 0.42 : 1, 0.7)
+      hub.userData.hub = sec
+      hub.userData.fy = sec.top + 320
+      sec.hub = hub
+      if (calm) place(COMPANION[sec.object] || 'plane', left ? W * 1.32 : -W * 0.32, sec.top + 700, 160, 0.36, 0.45)
+      else place(COMPANION[sec.object] || 'plane', left ? W * 1.6 : -W * 0.6, sec.top + 760, 300, 0.85, 0.5)
     })
 
-    // Wires: white spider-web lines from each label in the air down into its section
-    const wireMat = new THREE.LineBasicMaterial({ color: new THREE.Color(CREAM), transparent: true, opacity: 0.78, fog: true })
-    const dotMat = new THREE.PointsMaterial({ color: new THREE.Color(CREAM), size: calm ? 5 : 7, sizeAttenuation: false, transparent: true, opacity: 0.9, fog: true })
+    // Strings: one leader from the floating label, and a fan from the hub object, each to a page item.
+    // They shoot out and catch when the item reaches the middle of the view, and let go as it leaves.
+    const wireMat = new THREE.LineBasicMaterial({ color: new THREE.Color(CREAM), transparent: true, opacity: 0.85, fog: true })
+    const dotMat = new THREE.PointsMaterial({ color: new THREE.Color(CREAM), size: calm ? 5 : 7, sizeAttenuation: false, transparent: true, opacity: 0.95, fog: true })
     state.sections.forEach((sec) => {
-      if (!sec.anchor) return
+      if (!sec.anchor || !sec.targets.length) return
       const group = new THREE.Group()
-      const lines = sec.targets.map(() => {
+      const defs = [{ from: 'label', t: 0 }]
+      sec.targets.forEach((_, k) => defs.push({ from: 'hub', t: k }))
+      const strings = defs.map((d, i) => {
         const geo = new THREE.BufferGeometry()
         geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(WIRE_PTS * 3), 3))
         geo.setDrawRange(0, 0)
@@ -583,17 +668,19 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
         ln.frustumCulled = false
         ln.layers.set(1)
         group.add(ln)
-        return ln
+        // Each string starts from its own point on the object, so the fan spreads
+        const a = i * 2.39996
+        return { ...d, ln, p: 0, v: 0, on: false, ox: Math.cos(a) * 46, oy: Math.sin(a) * 46, oz: ((i * 37) % 60) - 30, seed: i * 1.37 }
       })
       const dotGeo = new THREE.BufferGeometry()
-      dotGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((sec.targets.length + 1) * 3), 3))
+      dotGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(strings.length * 2 * 3), 3))
       const dots = new THREE.Points(dotGeo, dotMat)
       dots.frustumCulled = false
       dots.layers.set(1)
       group.add(dots)
       group.visible = false
       inner.add(group)
-      wires.push({ sec, group, lines, dots })
+      wires.push({ sec, group, strings, dots })
     })
 
     // Drifting newspaper pages and ink dust, recycled around the camera
@@ -692,33 +779,76 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
   const P1 = new THREE.Vector3()
   const P2 = new THREE.Vector3()
   const P3 = new THREE.Vector3()
-  function updateWires(t) {
+  // Spring for the strings: under-damped, so they overshoot and bounce when they catch or let go
+  const SPRING_K = 70
+  const SPRING_C = 7.5
+  function updateWires(t, dt) {
     const v = state.vel
+    const pivot = state.s + state.vh * 0.5
+    const vh = state.vh
+    const live = state.tiltF > 0.3
     for (const w of wires) {
-      const lift = (w.sec.liftNow || 0) * state.tiltF
-      const visible = lift > 0.01 && Math.abs(w.sec.top - state.s) < state.vh * 4 + w.sec.height
-      w.group.visible = visible
-      if (!visible) continue
-      const { anchor } = w.sec
-      const left = w.sec.side === 'left'
+      const sec = w.sec
+      const lift = sec.liftNow || 0
+      const near = Math.abs(sec.top - state.s) < vh * 4 + sec.height
+      // Decide which strings hold on: an item catches while it sits in the main part of the view
+      let any = false
+      for (const st of w.strings) {
+        const tg = sec.targets[st.t]
+        const dy = tg.y - pivot
+        const inside = st.on ? dy > -vh * 0.95 && dy < vh * 0.62 : dy > -vh * 0.78 && dy < vh * 0.5
+        st.on = live && near && lift > 0.15 && inside
+        // Integrate in small steps so the bounce is the same at any frame rate
+        let rem = state.still ? 0 : dt
+        if (state.still) {
+          st.p = st.on ? 1 : 0
+          st.v = 0
+        }
+        while (rem > 0) {
+          const h = Math.min(rem, 1 / 120)
+          const a = SPRING_K * ((st.on ? 1 : 0) - st.p) - SPRING_C * st.v
+          st.v += a * h
+          st.p += st.v * h
+          rem -= h
+        }
+        if (st.p > 0.01 || st.on) any = true
+      }
+      w.group.visible = any
+      if (!any) continue
+      const left = sec.side === 'left'
       const dir = left ? 1 : -1
-      const az = (state.calm ? 120 : LABEL_Z) * lift
-      P0.set(anchor.x, -anchor.y, az)
+      const hub = sec.hub
       const dpos = w.dots.geometry.attributes.position.array
-      dpos[0] = P0.x
-      dpos[1] = P0.y
-      dpos[2] = P0.z
-      w.lines.forEach((ln, i) => {
-        const tg = w.sec.targets[i]
-        const p = clamp(lift * 1.5 - i * 0.07, 0, 1)
-        const pos = ln.geometry.attributes.position.array
-        // Sway grows with scroll speed, like loose wires in a draught
-        const sway = Math.sin(t * 0.9 + i * 1.3) * 14 + clamp(v * 0.05, -60, 60) * Math.sin(i * 2.1 + 0.5)
+      w.strings.forEach((st, i) => {
+        const tg = sec.targets[st.t]
+        if (st.from === 'label') {
+          P0.set(sec.anchor.x, -sec.anchor.y, (state.calm ? 120 : LABEL_Z) * lift)
+        } else if (hub) {
+          const sc = hub.userData.s
+          P0.set(hub.position.x + st.ox * sc, hub.position.y + st.oy * sc, hub.position.z + st.oz * sc)
+        } else {
+          P0.set(sec.anchor.x, -sec.anchor.y, 120)
+        }
         P3.set(tg.x, -tg.y, 1)
-        P1.set(P0.x + dir * (90 + i * 26), P0.y - 30 * i + sway, P0.z + 40 + sway * 0.4)
-        P2.set(P3.x - dir * 30, P3.y + 40 - sway * 0.6, 120 + 180 * lift + i * 14)
-        for (let k = 0; k < WIRE_PTS; k++) {
-          const u = k / (WIRE_PTS - 1)
+        const f = clamp(st.p, 0, 1)
+        // Overshoot and speed bend the string, so it whips and settles
+        const over = st.p - f
+        const bend = clamp(st.v * 22 + over * 320, -220, 220)
+        const sway = Math.sin(t * 0.9 + st.seed) * 10 + clamp(v * 0.04, -50, 50) * Math.sin(st.seed * 2.1 + 0.5)
+        if (st.from === 'label') {
+          // Leader: straight out of the label, then down onto the item like a callout
+          P1.set(P0.x + dir * 160, P0.y + sway * 0.3, P0.z * 0.9 + bend * 0.3)
+          P2.set(P3.x - dir * 50, P3.y + sway * 0.3, 40 + bend * 0.5)
+        } else {
+          const span = Math.abs(P3.x - P0.x)
+          P1.set(P0.x + dir * span * 0.35, P0.y + (P3.y - P0.y) * 0.15 + sway, P0.z + 60 + bend)
+          P2.set(P3.x - dir * Math.min(120, span * 0.25), P3.y + 20 - sway * 0.5 + bend * 0.4, 70 + bend * 0.6)
+        }
+        const pos = st.ln.geometry.attributes.position.array
+        const n = Math.max(2, Math.ceil(f * WIRE_PTS))
+        // The string grows from its origin: sample only the part that has shot out so far
+        for (let k = 0; k < n; k++) {
+          const u = (k / (n - 1)) * f
           const a = (1 - u) ** 3
           const b = 3 * (1 - u) ** 2 * u
           const c = 3 * (1 - u) * u * u
@@ -727,14 +857,17 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
           pos[k * 3 + 1] = a * P0.y + b * P1.y + c * P2.y + d * P3.y
           pos[k * 3 + 2] = a * P0.z + b * P1.z + c * P2.z + d * P3.z
         }
-        ln.geometry.attributes.position.needsUpdate = true
-        ln.geometry.setDrawRange(0, Math.floor(p * WIRE_PTS))
-        const j = (i + 1) * 3
-        // The end dot sits on the anchor until its wire lands
-        const on = p > 0.98
-        dpos[j] = on ? P3.x : P0.x
-        dpos[j + 1] = on ? P3.y : P0.y
-        dpos[j + 2] = on ? 2 : P0.z
+        st.ln.geometry.attributes.position.needsUpdate = true
+        st.ln.geometry.setDrawRange(0, f > 0.01 ? n : 0)
+        // Dots: one where the string leaves, one where it lands (shown once it has caught)
+        const j = i * 6
+        dpos[j] = P0.x
+        dpos[j + 1] = P0.y
+        dpos[j + 2] = f > 0.01 ? P0.z : -1e5
+        const caught = st.p > 0.9
+        dpos[j + 3] = P3.x
+        dpos[j + 4] = P3.y
+        dpos[j + 5] = caught ? 2 : -1e5
       })
       w.dots.geometry.attributes.position.needsUpdate = true
     }
@@ -749,6 +882,14 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     const still = state.still
     for (const p of props) {
       const u = p.userData
+      if (u.hub) {
+        // The hub object travels alongside its section, staying near the view while the section is read
+        const sec = u.hub
+        const want = clamp(state.s + g.R - state.vh * 0.1, sec.top + 220, Math.max(sec.top + 220, sec.top + sec.height - 260))
+        u.fy = still ? want : lerp(u.fy, want, 1 - Math.exp(-dt * 2.2))
+        p.position.y = -u.fy
+        if (!still) p.position.x = u.x + Math.sin(t * 0.35 + u.phase) * 60 * u.s
+      }
       if (!still) {
         p.rotation.y = t * u.spin + u.phase
         p.rotation.x = Math.sin(t * 0.3 + u.phase) * 0.25
@@ -779,7 +920,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       }
       dust.geometry.attributes.position.needsUpdate = true
     }
-    updateWires(t)
+    updateWires(t, dt)
     camera.layers.set(0)
     renderer.render(scene, camera)
     if (wireRenderer) {

@@ -37,13 +37,13 @@ export default function FlyoverPage() {
       <FlySection title="Op-Ed" kicker="P.2 · Opinion" dek="A person, not a résumé." object="quill" accent={C}>
         <OpEd />
       </FlySection>
-      <FlySection title="Tech Desk" kicker="P.3 · Technology" dek=".NET, gRPC, Redis, YARP. The stack report." object="rack" accent={M}>
+      <FlySection title="Tech Desk" kicker="P.3 · Technology" dek=".NET, gRPC, Redis, YARP. The stack report." object="chart" accent={M}>
         <TechDesk />
       </FlySection>
       <FlySection title="Career" kicker="P.4 · Business" dek="Seven-plus years on the career beat." object="briefcase" accent={Y}>
         <BusinessPages />
       </FlySection>
-      <FlySection title="Lab Report" kicker="P.5 · Self-hosting" dek="Servers, homelabs and infrastructure." object="flask" accent={K}>
+      <FlySection title="Lab Report" kicker="P.5 · Self-hosting" dek="Servers, homelabs and infrastructure." object="rack" accent={K}>
         <LabReport />
       </FlySection>
       <FlySection title="Photo Desk" kicker="P.6 · Photography" dek="Patterns, doors and nine countries." object="camera" accent={C}>
@@ -55,7 +55,7 @@ export default function FlyoverPage() {
       <FlySection title="Travel" kicker="P.8 · Dispatches" dek="Stamps in the passport." object="globe" accent={Y}>
         <Travel />
       </FlySection>
-      <FlySection title="Off-Duty" kicker="P.9 · Curiosities" dek="A cabinet of curiosities." object="cup" accent={K}>
+      <FlySection title="Off-Duty" kicker="P.9 · Curiosities" dek="A cabinet of curiosities." object="coins" accent={K}>
         <OffDuty />
       </FlySection>
       <FlySection title="Classifieds" kicker="P.10 · Contact" dek="Hire, wanted, lost and found." object="envelope" accent={C}>

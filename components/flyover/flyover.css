@@ -97,8 +97,6 @@
 }
 .fly-bed { opacity: var(--tf, 0); will-change: opacity; }
 /* Opacity on a 3D parent would flatten it, so fade the leaves */
-.fly-title-l { opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 1.6)); }
-.fly-title-shadow { opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.9); }
 .fly-bed > *, .fly-type > * { position: absolute; }
 
 .fly-ruler {
@@ -112,14 +110,42 @@
 }
 .fly-ruler-left { background-position: right top, right top; }
 .fly-ruler-right { background-position: left top, left top; }
-.fly-ruler-num {
+.fly-ruler-num,
+.fly-ruler-sec {
   position: absolute;
-  font: 400 12px/1 var(--font-mono, 'JetBrains Mono'), ui-monospace, monospace;
-  color: rgba(244, 239, 230, 0.75);
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transform: translateY(-50%);
 }
-.fly-ruler-left .fly-ruler-num { right: 28px; }
-.fly-ruler-right .fly-ruler-num { left: 28px; }
+/* Each tick names a thing in the section: 7.03 Atomic Habits */
+.fly-ruler-num {
+  font: 400 13px/1.2 var(--font-mono, 'JetBrains Mono'), ui-monospace, monospace;
+  color: rgba(244, 239, 230, 0.78);
+}
+.fly-ruler-num i { font-style: normal; color: rgba(244, 239, 230, 0.45); margin-right: 6px; }
+.fly-ruler-num::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 1px;
+  background: rgba(244, 239, 230, 0.7);
+}
+.fly-ruler-left .fly-ruler-num { right: 34px; padding-right: 0; }
+.fly-ruler-right .fly-ruler-num { left: 34px; }
+.fly-ruler-sec {
+  font: 700 15px/1 var(--font-condensed, 'Barlow Condensed'), sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fly-cream);
+  border-bottom: 2px solid var(--c);
+  padding-bottom: 4px;
+}
+.fly-ruler-sec b { color: var(--c); margin-right: 6px; }
+.fly-ruler-left .fly-ruler-sec { right: 34px; }
+.fly-ruler-right .fly-ruler-sec { left: 34px; }
 
 .fly-reg {
   width: 44px;
@@ -149,10 +175,8 @@
   transform-origin: var(--ox) 50%;
   transform: translateY(-50%) translateZ(calc(var(--lift, 0) * 230px)) rotateX(calc(var(--tilt) * -0.9 * var(--lift, 0)));
   opacity: calc(var(--tf, 0) * (0.25 + var(--lift, 0) * 0.75));
-  padding: 14px 16px;
-  border: 1px solid rgba(244, 239, 230, calc(var(--lift, 0) * 0.35));
-  background: rgba(14, 14, 12, calc(var(--lift, 0) * 0.55));
   backface-visibility: hidden;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
 }
 .fly-label-k {
   font: 700 13px/1 var(--font-condensed, 'Barlow Condensed'), sans-serif;
@@ -161,7 +185,18 @@
   color: var(--c);
 }
 .fly-label-t {
-  font: italic 700 34px/1.05 var(--font-display, 'Bodoni Moda'), serif;
+  position: relative;
+  font: 900 36px/1.02 var(--font-display, 'Bodoni Moda'), serif;
+  letter-spacing: -0.01em;
+}
+/* A ghost copy behind the label, like the echo on the reference */
+.fly-label-t::before {
+  content: attr(data-echo);
+  position: absolute;
+  inset: 0;
+  transform: translate(6px, -7px);
+  color: rgba(244, 239, 230, 0.22);
+  z-index: -1;
 }
 .fly-label-d {
   font: 400 15px/1.45 var(--font-source-serif, 'Source Serif 4'), serif;
@@ -174,7 +209,7 @@
   transform: translateY(-100%);
 }
 
-/* ── Movable type: floating extruded section titles ──────────── */
+/* ── Headline slabs: the section headline set in Gazette type, standing up off the page ── */
 .fly-title {
   position: absolute;
   transform-style: preserve-3d;
@@ -182,46 +217,71 @@
 }
 .fly-title-3d {
   position: relative;
+  display: inline-grid;
   transform-style: preserve-3d;
   transform-origin: 0 100%;
-  /* Lies on the page, then stands up into the air when its section arrives */
-  transform: translateX(var(--ax)) translateY(-100%) translateZ(calc(8px + var(--lift, 0) * 150px)) rotateX(calc(var(--tilt) * -0.82 * var(--lift, 0)));
+  /* Lies on the page, then stands up toward you, turned a little, when its section arrives */
+  transform: translateX(var(--ax)) translateY(-100%) translateZ(calc(10px + var(--lift, 0) * 170px))
+    rotateX(calc(var(--tilt) * -0.86 * var(--lift, 0))) rotateY(calc(var(--ry, 1) * var(--lift, 0) * 9deg));
 }
-.fly-title-l {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  font: 900 clamp(64px, 7.5vw, 124px)/0.9 var(--font-display, 'Bodoni Moda'), serif;
-  letter-spacing: -0.02em;
-  color: #2b2620;
-  transform: translateZ(calc(var(--k) * -2.4px));
+.fly-title-3d > * { grid-area: 1 / 1; }
+.fly-title-card,
+.fly-title-shadow > div {
+  padding: 0 26px 18px;
+  min-width: 420px;
 }
-.fly-title-l:nth-last-child(n + 3) { color: #16130f; }
-.fly-title-face {
+.fly-title-card {
   position: relative;
-  color: var(--fly-cream);
-  text-shadow: 0 0 1px rgba(255, 255, 255, 0.4);
-  -webkit-text-stroke: 1px rgba(var(--chapter-rgb), 0.0);
+  background: #0e0e0c;
+  color: #f4efe6;
+  border: 1.5px solid rgba(244, 239, 230, 0.85);
+  box-shadow: inset 0 0 0 5px #0e0e0c, inset 0 0 0 6px rgba(244, 239, 230, 0.35);
+  opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 1.6));
+  backface-visibility: hidden;
 }
-.fly-title-face::after {
-  content: '';
-  position: absolute;
-  left: 2%;
-  right: 2%;
-  bottom: -14px;
-  height: 5px;
+.fly-title-flag {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 -26px 14px;
+  padding: 7px 26px 6px;
   background: var(--c);
+  color: #f4efe6;
+  font: 700 15px/1 var(--font-condensed, 'Barlow Condensed'), sans-serif;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.fly-title-head {
+  font: 900 clamp(76px, 7.4vw, 132px)/0.92 var(--font-display, 'Bodoni Moda'), serif;
+  letter-spacing: -0.025em;
+  padding-bottom: 12px;
+  border-bottom: 3px solid #f4efe6;
+}
+.fly-title-dek {
+  margin-top: 10px;
+  font: italic 400 19px/1.3 var(--font-source-serif, 'Source Serif 4'), serif;
+  color: rgba(244, 239, 230, 0.82);
+}
+/* Paper thickness: stacked slices behind the face */
+.fly-title-edge {
+  display: block;
+  background: #2a2520;
+  border: 1px solid rgba(244, 239, 230, 0.18);
+  transform: translateZ(calc(var(--k) * -3px));
+  opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 1.6));
 }
 .fly-title-shadow {
   position: absolute;
   left: 0;
   top: 0;
-  transform: translateX(var(--ax)) translateY(-40%) translateZ(2px) scaleY(calc(0.4 + var(--lift, 0) * 0.4));
-  font: 900 clamp(64px, 7.5vw, 124px)/0.9 var(--font-display, 'Bodoni Moda'), serif;
-  letter-spacing: -0.02em;
-  color: rgba(0, 0, 0, 0.55);
-  filter: blur(10px);
+  transform: translateX(var(--ax)) translateY(calc(-100% + var(--lift, 0) * 40px)) translateZ(2px) scale(calc(0.9 + var(--lift, 0) * 0.15), calc(0.5 + var(--lift, 0) * 0.3));
+  transform-origin: 50% 100%;
+  background: rgba(0, 0, 0, 0.7);
+  filter: blur(18px);
+  opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.85);
 }
+.fly-title-shadow, .fly-title-shadow * { color: transparent !important; background-color: transparent; border-color: transparent !important; }
+.fly-title-shadow { background-color: rgba(0, 0, 0, 0.7); }
 
 /* ── HUD ─────────────────────────────────────────────────────── */
 .fly-hud {
@@ -280,8 +340,12 @@
 @media (max-width: 759px) {
   .fly-hud { left: 8px; right: 8px; bottom: 8px; max-width: none; padding: 8px 10px; }
   .fly-hud-brand { display: none; }
-  .fly-title-l, .fly-title-shadow { font-size: 44px; }
+  .fly-title-head { font-size: 44px; }
+  .fly-title-card, .fly-title-shadow > div { min-width: 0; padding: 0 14px 10px; }
+  .fly-title-flag { font-size: 11px; margin: 0 -14px 8px; padding: 5px 14px; }
+  .fly-title-dek { display: none; }
   .fly-title-3d { transform: translateX(var(--ax)) translateY(-100%) translateZ(calc(6px + var(--lift, 0) * 70px)) rotateX(calc(var(--tilt) * -0.82 * var(--lift, 0))); }
+  .fly-ruler-num, .fly-ruler-sec { max-width: 120px; font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
