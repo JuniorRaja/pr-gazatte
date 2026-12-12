@@ -492,8 +492,8 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       const left = sec.side === 'left'
       // Contents run down the ruler on the side away from the strings
       const idxSide = left ? 'right' : 'left'
-      const head = el('span', 'fly-ruler-sec', rulers[idxSide], `<b>P.${esc(sec.page)}</b> ${esc(sec.title || sec.kicker)}`)
-      head.style.cssText = `top:${sec.top}px;--c:${sec.accent}`
+      const secHead = el('span', 'fly-ruler-sec', rulers[idxSide], `<b>P.${esc(sec.page)}</b> ${esc(sec.title || sec.kicker)}`)
+      secHead.style.cssText = `top:${sec.top}px;--c:${sec.accent}`
       sec.items.forEach((it, k) => {
         const n = el('span', 'fly-ruler-num', rulers[idxSide], `<i>${esc(sec.page)}.${String(k + 1).padStart(2, '0')}</i> ${esc(it.text)}`)
         n.style.top = it.y + Math.min(12, it.h / 2) + 'px'
@@ -511,22 +511,36 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
         const ly = sec.top + 170
         const lab = el('div', 'fly-label', typeLayer)
         lab.style.cssText = `left:${lx}px;top:${ly}px;width:${labelW}px;--c:${sec.accent};--ox:${left ? '100%' : '0%'};text-align:${left ? 'right' : 'left'}`
-        lab.innerHTML = `<span class="fly-label-k">${esc(sec.kicker)}</span><span class="fly-label-t" data-echo="${esc(sec.title)}">${esc(sec.title)}</span><span class="fly-label-d">${esc(sec.dek)}</span>`
+        // The label names one item from the section (not the headline, which lifts on its own)
+        const headText = (sec.node.querySelector('h2, h1')?.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase()
+        const item = sec.items.find((it) => !headText.includes(it.text.toLowerCase()) && !it.text.toLowerCase().includes(headText || '\u0000'))
+        if (item) sec.labelTarget = { x: left ? item.x - 6 : item.x + item.w + 6, y: item.y + Math.min(14, item.h / 2) }
+        lab.innerHTML = `<span class="fly-label-k">${esc(sec.kicker)}</span>${item ? `<span class="fly-label-t" data-echo="${esc(item.text)}">${esc(item.text)}</span>` : ''}<span class="fly-label-d">${esc(sec.dek)}</span>`
         sec.labelEl = lab
         sec.anchor = { x: left ? lx + labelW + 12 : lx - 12, y: ly }
       }
-      // The section's headline as a slab of ink-black type that stands up off the page
-      if (sec.title && sec.i > 0) {
+      // The section's own headline lifts off the page: a copy takes its exact place, the original
+      // fades out underneath, and the copy stands up into the air. Only one headline shows at a time.
+      const head = sec.i > 0 ? sec.node.querySelector('h2, h1') : null
+      if (head && head.offsetParent) {
+        const r = offsetIn(head, sheet)
+        const pad = calm ? 8 : 14
         const t = el('div', 'fly-title', typeLayer)
-        const x = left ? W * 0.04 : W * 0.96
-        t.style.cssText = `left:${x}px;top:${sec.top - 6}px;--c:${sec.accent};--ax:${left ? '0%' : '-100%'};--ry:${left ? 1 : -1};--lift:0`
-        const layers = calm ? 3 : 7
+        // Light headline type (set on a dark band) gets dark paper so it stays readable
+        const rgb = (getComputedStyle(head).color.match(/\d+(\.\d+)?/g) || [0, 0, 0]).map(Number)
+        const light = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 > 0.6
+        t.style.cssText = `left:${r.x - pad}px;top:${r.y - pad}px;width:${r.w + pad * 2}px;--pad:${pad}px;--c:${sec.accent};--lift:0${light ? ';--paper:#0e0e0c' : ''}`
+        const layers = calm ? 2 : 4
         let edgesHtml = ''
         for (let k = layers; k >= 1; k--) edgesHtml += `<i class="fly-title-edge" style="--k:${k}"></i>`
-        const cardInner = `<div class="fly-title-flag"><span>${esc(sec.kicker)}</span><span>The PR Gazette</span></div><div class="fly-title-head">${esc(sec.title)}</div><div class="fly-title-dek">${esc(sec.dek)}</div>`
-        // The shadow holds an invisible copy of the card so it is exactly the card's size
-        t.innerHTML = `<div class="fly-title-shadow"><div>${cardInner}</div></div><div class="fly-title-3d">${edgesHtml}<div class="fly-title-card">${cardInner}</div></div>`
+        t.innerHTML = `<div class="fly-title-shadow"></div><div class="fly-title-lift">${edgesHtml}<div class="fly-title-paper"></div></div>`
+        const copy = head.cloneNode(true)
+        copy.removeAttribute('id')
+        copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'))
+        copy.style.margin = '0'
+        t.querySelector('.fly-title-paper').appendChild(copy)
         sec.titleEl = t
+        sec.headEl = head
       }
     })
   }
@@ -771,6 +785,8 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       sec.lift = l
       const v = l.toFixed(3)
       sec.titleEl?.style.setProperty('--lift', v)
+      if (sec.headEl) sec.headEl.style.opacity = l > 0.002 ? String(1 - Math.min(1, l * 4) * state.tiltF) : ''
+
       sec.labelEl?.style.setProperty('--lift', v)
     }
   }
@@ -794,7 +810,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       // Decide which strings hold on: an item catches while it sits in the main part of the view
       let any = false
       for (const st of w.strings) {
-        const tg = sec.targets[st.t]
+        const tg = st.from === 'label' && sec.labelTarget ? sec.labelTarget : sec.targets[st.t]
         const dy = tg.y - pivot
         const inside = st.on ? dy > -vh * 0.95 && dy < vh * 0.62 : dy > -vh * 0.78 && dy < vh * 0.5
         st.on = live && near && lift > 0.15 && inside
@@ -820,7 +836,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       const hub = sec.hub
       const dpos = w.dots.geometry.attributes.position.array
       w.strings.forEach((st, i) => {
-        const tg = sec.targets[st.t]
+        const tg = st.from === 'label' && sec.labelTarget ? sec.labelTarget : sec.targets[st.t]
         if (st.from === 'label') {
           P0.set(sec.anchor.x, -sec.anchor.y, (state.calm ? 120 : LABEL_Z) * lift)
         } else if (hub) {
@@ -1259,6 +1275,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       glow.remove()
       progress.remove()
       bed.innerHTML = ''
+      for (const sec of state.sections) if (sec.headEl) sec.headEl.style.opacity = ''
       typeLayer.innerHTML = ''
       plate.style.transform = ''
       renderer?.dispose()

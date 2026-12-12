@@ -209,79 +209,46 @@
   transform: translateY(-100%);
 }
 
-/* ── Headline slabs: the section headline set in Gazette type, standing up off the page ── */
+/* ── The section headline, lifted off the page ─────────────────
+   A copy sits exactly over the real headline; as the section arrives the
+   original fades and the copy stands up into the air on a cut of paper. */
 .fly-title {
   position: absolute;
   transform-style: preserve-3d;
-  white-space: nowrap;
 }
-.fly-title-3d {
-  position: relative;
-  display: inline-grid;
+.fly-title-lift {
+  display: grid;
   transform-style: preserve-3d;
-  transform-origin: 0 100%;
-  /* Lies on the page, then stands up toward you, turned a little, when its section arrives */
-  transform: translateX(var(--ax)) translateY(-100%) translateZ(calc(10px + var(--lift, 0) * 170px))
-    rotateX(calc(var(--tilt) * -0.86 * var(--lift, 0))) rotateY(calc(var(--ry, 1) * var(--lift, 0) * 9deg));
+  transform-origin: 50% 100%;
+  transform: translateZ(calc(1px + var(--lift, 0) * 180px)) rotateX(calc(var(--tilt) * -0.88 * var(--lift, 0)));
 }
-.fly-title-3d > * { grid-area: 1 / 1; }
-.fly-title-card,
-.fly-title-shadow > div {
-  padding: 0 26px 18px;
-  min-width: 420px;
-}
-.fly-title-card {
-  position: relative;
-  background: #0e0e0c;
-  color: #f4efe6;
-  border: 1.5px solid rgba(244, 239, 230, 0.85);
-  box-shadow: inset 0 0 0 5px #0e0e0c, inset 0 0 0 6px rgba(244, 239, 230, 0.35);
-  opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 1.6));
+.fly-title-lift > * { grid-area: 1 / 1; }
+.fly-title-paper {
+  padding: var(--pad);
+  background: var(--paper, var(--bg, #f4efe6));
+  border-left: 6px solid var(--c);
+  box-shadow: 0 0 0 1px rgba(14, 14, 12, calc(var(--lift, 0) * 0.35));
+  opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 4));
   backface-visibility: hidden;
 }
-.fly-title-flag {
-  display: flex;
-  justify-content: space-between;
-  gap: 24px;
-  margin: 0 -26px 14px;
-  padding: 7px 26px 6px;
-  background: var(--c);
-  color: #f4efe6;
-  font: 700 15px/1 var(--font-condensed, 'Barlow Condensed'), sans-serif;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-}
-.fly-title-head {
-  font: 900 clamp(76px, 7.4vw, 132px)/0.92 var(--font-display, 'Bodoni Moda'), serif;
-  letter-spacing: -0.025em;
-  padding-bottom: 12px;
-  border-bottom: 3px solid #f4efe6;
-}
-.fly-title-dek {
-  margin-top: 10px;
-  font: italic 400 19px/1.3 var(--font-source-serif, 'Source Serif 4'), serif;
-  color: rgba(244, 239, 230, 0.82);
-}
-/* Paper thickness: stacked slices behind the face */
+.fly-title-paper > * { margin: 0 !important; }
+/* Paper thickness: slices behind the cut */
 .fly-title-edge {
   display: block;
-  background: #2a2520;
-  border: 1px solid rgba(244, 239, 230, 0.18);
-  transform: translateZ(calc(var(--k) * -3px));
-  opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 1.6));
+  background: #cfc4b0;
+  transform: translateZ(calc(var(--k) * -2.5px));
+  opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 4));
 }
 .fly-title-shadow {
   position: absolute;
-  left: 0;
-  top: 0;
-  transform: translateX(var(--ax)) translateY(calc(-100% + var(--lift, 0) * 40px)) translateZ(2px) scale(calc(0.9 + var(--lift, 0) * 0.15), calc(0.5 + var(--lift, 0) * 0.3));
-  transform-origin: 50% 100%;
-  background: rgba(0, 0, 0, 0.7);
-  filter: blur(18px);
-  opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.85);
+  inset: 0;
+  transform: translateZ(0.8px) translateY(calc(var(--lift, 0) * 26px)) scale(calc(1 + var(--lift, 0) * 0.06));
+  background: rgba(0, 0, 0, 0.55);
+  filter: blur(16px);
+  opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.7);
 }
-.fly-title-shadow, .fly-title-shadow * { color: transparent !important; background-color: transparent; border-color: transparent !important; }
-.fly-title-shadow { background-color: rgba(0, 0, 0, 0.7); }
+/* The big filler watermark would be a third copy of the section name */
+.fly .sf-watermark { display: none; }
 
 /* ── HUD ─────────────────────────────────────────────────────── */
 .fly-hud {
@@ -340,11 +307,8 @@
 @media (max-width: 759px) {
   .fly-hud { left: 8px; right: 8px; bottom: 8px; max-width: none; padding: 8px 10px; }
   .fly-hud-brand { display: none; }
-  .fly-title-head { font-size: 44px; }
-  .fly-title-card, .fly-title-shadow > div { min-width: 0; padding: 0 14px 10px; }
-  .fly-title-flag { font-size: 11px; margin: 0 -14px 8px; padding: 5px 14px; }
-  .fly-title-dek { display: none; }
-  .fly-title-3d { transform: translateX(var(--ax)) translateY(-100%) translateZ(calc(6px + var(--lift, 0) * 70px)) rotateX(calc(var(--tilt) * -0.82 * var(--lift, 0))); }
+
+  .fly-title-lift { transform: translateZ(calc(1px + var(--lift, 0) * 80px)) rotateX(calc(var(--tilt) * -0.82 * var(--lift, 0))); }
   .fly-ruler-num, .fly-ruler-sec { max-width: 120px; font-size: 10px; }
 }
 
