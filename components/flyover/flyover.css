@@ -173,7 +173,7 @@
   color: var(--fly-cream);
   /* Rises off the bed into the air as its section arrives; wires hang from its inner edge */
   transform-origin: var(--ox) 50%;
-  transform: translateY(-50%) translateZ(calc(var(--lift, 0) * 230px)) rotateX(calc(var(--tilt) * -0.9 * var(--lift, 0)));
+  transform: translateY(-50%) translateZ(calc(var(--lift, 0) * 170px)) rotateX(calc(var(--tilt) * -0.9 * var(--lift, 0)));
   opacity: calc(var(--tf, 0) * (0.25 + var(--lift, 0) * 0.75));
   backface-visibility: hidden;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
@@ -186,17 +186,9 @@
 }
 .fly-label-t {
   position: relative;
-  font: 900 36px/1.02 var(--font-display, 'Bodoni Moda'), serif;
+  font: 900 var(--lt, 34px)/1.04 var(--font-display, 'Bodoni Moda'), serif;
   letter-spacing: -0.01em;
-}
-/* A ghost copy behind the label, like the echo on the reference */
-.fly-label-t::before {
-  content: attr(data-echo);
-  position: absolute;
-  inset: 0;
-  transform: translate(6px, -7px);
-  color: rgba(244, 239, 230, 0.22);
-  z-index: -1;
+  overflow-wrap: anywhere;
 }
 .fly-label-d {
   font: 400 15px/1.45 var(--font-source-serif, 'Source Serif 4'), serif;
@@ -243,9 +235,9 @@
   position: absolute;
   inset: 0;
   transform: translateZ(0.8px) translateY(calc(var(--lift, 0) * 26px)) scale(calc(1 + var(--lift, 0) * 0.06));
-  background: rgba(0, 0, 0, 0.55);
-  filter: blur(16px);
-  opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.7);
+  background: rgba(0, 0, 0, 0.5);
+  filter: blur(22px);
+  opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.32);
 }
 /* ── Feature lifts: a photo or the main card rises off the paper as it passes ── */
 .fly-feature {
@@ -271,8 +263,8 @@
   inset: 0;
   transform: translateZ(0.8px) translateY(calc(var(--lift, 0) * 24px));
   background: rgba(0, 0, 0, 0.5);
-  filter: blur(18px);
-  opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.75);
+  filter: blur(22px);
+  opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.4);
 }
 .fly-ruler-sec:empty { width: 70px; padding: 0; }
 

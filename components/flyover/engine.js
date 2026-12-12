@@ -395,11 +395,12 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     state.vw = window.innerWidth
     state.vh = window.innerHeight
     state.calm = state.vw < 760
-    state.tiltMax = state.calm ? 26 : 46
-    // Desktop: push the paper further back so the margins have room for the art
-    state.pullMax = state.calm ? 110 : 430
-    state.P = Math.max(state.calm ? 700 : 900, state.vh * (state.calm ? 1.1 : 1.3))
-    const W = state.calm ? Math.round(state.vw * 0.86) : Math.round(Math.min(1160, Math.max(980, state.vw * 0.7)))
+    // Desktop: a gentler tilt with the paper close to the camera, so it fills the view
+    // and the top of the page doesn't shrink into empty corners
+    state.tiltMax = state.calm ? 26 : 30
+    state.pullMax = state.calm ? 110 : 140
+    state.P = Math.max(state.calm ? 700 : 1000, state.vh * (state.calm ? 1.1 : 1.6))
+    const W = state.calm ? Math.round(state.vw * 0.86) : Math.round(Math.min(1320, Math.max(1000, state.vw * 0.74)))
     root.style.setProperty('--fly-w', W + 'px')
     stage.style.perspective = state.P + 'px'
     state.W = W
@@ -465,7 +466,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
   }
 
   /* ── Bed (flat on the plate) and the air layer ───────────── */
-  const LABEL_Z = 230
+  const LABEL_Z = 170
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
   function buildBed() {
     const { W, H, sections, calm } = state
@@ -502,19 +503,19 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
         n.style.top = it.y + Math.min(12, it.h / 2) + 'px'
       })
       // Floating label in the air beside the section; its leader string starts at the inner edge
-      const labelW = calm ? 0 : Math.round(Math.min(240, state.margin(LABEL_Z) * 0.8 - 40))
+      const labelW = calm ? 0 : Math.round(Math.max(130, Math.min(240, state.margin(LABEL_Z) * 0.9 - 30)))
       if (calm) {
         sec.anchor = { x: left ? -16 : W + 16, y: sec.top + 60 }
       } else {
-        const lx = left ? -labelW - 40 : W + 40
+        const lx = left ? -labelW - 24 : W + 24
         const ly = sec.top + 170
         const lab = el('div', 'fly-label', typeLayer)
-        lab.style.cssText = `left:${lx}px;top:${ly}px;width:${labelW}px;--c:${sec.accent};--ox:${left ? '100%' : '0%'};text-align:${left ? 'right' : 'left'}`
+        lab.style.cssText = `left:${lx}px;top:${ly}px;width:${labelW}px;--lt:${labelW >= 200 ? 34 : 26}px;--c:${sec.accent};--ox:${left ? '100%' : '0%'};text-align:${left ? 'right' : 'left'}`
         // The label names one item from the section (not the headline, which lifts on its own)
         const headText = (sec.node.querySelector('h2, h1')?.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase()
         const item = sec.items.find((it) => !headText.includes(it.text.toLowerCase()) && !it.text.toLowerCase().includes(headText || '\u0000'))
         if (item) sec.labelTarget = { x: left ? item.x - 6 : item.x + item.w + 6, y: item.y + Math.min(14, item.h / 2) }
-        lab.innerHTML = `<span class="fly-label-k">${esc((sec.kicker.split('·')[1] || sec.kicker).trim())}</span>${item ? `<span class="fly-label-t" data-echo="${esc(item.text)}">${esc(item.text)}</span>` : ''}<span class="fly-label-d">${esc(sec.dek)}</span>`
+        lab.innerHTML = `<span class="fly-label-k">${esc((sec.kicker.split('·')[1] || sec.kicker).trim())}</span>${item ? `<span class="fly-label-t">${esc(item.text)}</span>` : ''}<span class="fly-label-d">${esc(sec.dek)}</span>`
         sec.labelEl = lab
         sec.anchor = { x: left ? lx + labelW + 12 : lx - 12, y: ly }
       }
@@ -541,13 +542,11 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
         sec.titleEl = t
         sec.headEl = head
       }
-      // Feature lifts: the section's biggest photo and its main boxed card rise off the paper
+      // Photo lift: the section's biggest photo rises off the paper (text blocks stay flat)
       // as each one reaches the middle of the view, then settle back.
       sec.features = []
       if (sec.i > 0) {
         const picked = []
-        const overlaps = (r) => picked.some((q) => r.y < q.y + q.h + 40 && q.y < r.y + r.h + 40)
-        const headR = head ? offsetIn(head, sheet) : null
         const imgs = [...sec.node.querySelectorAll('img')]
           .map((img) => {
             const box = img.closest('figure') || (img.parentElement && img.parentElement.offsetWidth <= img.offsetWidth + 24 ? img.parentElement : img)
@@ -556,22 +555,6 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
           .filter((c) => c.r.w * c.r.h > 36000 && c.r.w < W * 0.7 && c.r.h < 700)
           .sort((a, b) => b.r.w * b.r.h - a.r.w * a.r.h)
         if (imgs[0]) picked.push({ ...imgs[0], kind: 'photo' })
-        if (!calm) {
-          const cards = []
-          for (const n of sec.node.querySelectorAll('div, aside, blockquote, article, figure')) {
-            if (n.offsetWidth < 180 || n.offsetHeight < 110) continue
-            if (n.offsetWidth > W * 0.62 || n.offsetHeight > 560) continue
-            if (head && (n.contains(head) || head.contains(n))) continue
-            if (imgs[0] && (n.contains(imgs[0].n) || imgs[0].n.contains(n))) continue
-            const cs = getComputedStyle(n)
-            const boxed = (parseFloat(cs.borderTopWidth) >= 1 && parseFloat(cs.borderLeftWidth) >= 1) || (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent')
-            if (!boxed) continue
-            cards.push({ n, r: offsetIn(n, sheet) })
-          }
-          cards.sort((a, b) => b.r.w * b.r.h - a.r.w * a.r.h)
-          const card = cards.find((c) => !overlaps(c.r) && !(headR && c.r.y < headR.y + headR.h && headR.y < c.r.y + c.r.h))
-          if (card) picked.push({ ...card, kind: 'card' })
-        }
         for (const f of picked) {
           const wrap = el('div', `fly-feature fly-feature-${f.kind}`, typeLayer)
           wrap.style.cssText = `left:${f.r.x}px;top:${f.r.y}px;width:${f.r.w}px;height:${f.r.h}px;--c:${sec.accent};--lift:0;--sx:${left ? -1 : 1}`
@@ -704,16 +687,19 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
         return p
       }
       // Close enough to the paper that the object and its strings stay on screen
-      const hm = state.margin(90) * 0.66
+      const m90 = state.margin(90)
+      const hs = Math.max(0.4, Math.min(0.66, m90 / 420))
+      const hm = m90 * 0.6
       const hubX = calm ? (left ? -W * 0.3 : W * 1.3) : left ? -hm : W + hm
-      const hub = place(sec.object, hubX, sec.top + 600, calm ? 140 : 90, calm ? 0.42 : 0.66, 0.75)
+      const hub = place(sec.object, hubX, sec.top + 600, calm ? 140 : 90, calm ? 0.42 : hs, 0.75)
       hub.userData.hub = sec
       hub.userData.fy = sec.top + 320
       sec.hub = hub
       if (calm) place(COMPANION[sec.object] || 'plane', left ? W * 1.32 : -W * 0.32, sec.top + 700, 160, 0.36, 0.45)
       else {
-        const cm = state.margin(160) * 0.62
-        place(COMPANION[sec.object] || 'plane', left ? W + cm : -cm, sec.top + 760, 160, 0.55, 0.5)
+        const m160 = state.margin(160)
+        const cm = m160 * 0.6
+        place(COMPANION[sec.object] || 'plane', left ? W + cm : -cm, sec.top + 760, 160, Math.max(0.32, Math.min(0.55, m160 / 500)), 0.5)
       }
     })
 
@@ -799,7 +785,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     state.tilt = (state.tiltMax + lean) * f
     const pull = (state.pullMax + Math.min(160, Math.abs(v) * 0.08)) * f
     const roll = (Math.sin(s / 2600) * (state.calm ? 1 : 2.2) + clamp(v * 0.0007, -1.4, 1.4)) * f
-    const dx = Math.sin(s / 3400 + 0.6) * W * (state.calm ? 0.04 : 0.09) * f
+    const dx = Math.sin(s / 3400 + 0.6) * W * (state.calm ? 0.04 : 0.035) * f
     const R = vh / 2
     return { tilt: state.tilt, pull, roll, dx, R, W }
   }
