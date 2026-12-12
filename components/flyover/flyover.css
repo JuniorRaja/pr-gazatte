@@ -22,6 +22,8 @@
 }
 .fly-world { background: var(--fly-ink); }
 .fly-curl { z-index: 1; pointer-events: none; }
+.fly-wires { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.fly:not(.fly-ready) .fly-wires { display: none; }
 
 .fly-stage {
   position: fixed;
@@ -95,8 +97,9 @@
 }
 .fly-bed { opacity: var(--tf, 0); will-change: opacity; }
 /* Opacity on a 3D parent would flatten it, so fade the leaves */
-.fly-title-l, .fly-title-shadow { opacity: var(--tf, 0); }
-.fly-bed > * { position: absolute; }
+.fly-title-l { opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 1.6)); }
+.fly-title-shadow { opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.9); }
+.fly-bed > *, .fly-type > * { position: absolute; }
 
 .fly-ruler {
   width: 48px;
@@ -137,7 +140,20 @@
 .fly-cmyk i:nth-child(5) { background: rgba(244, 239, 230, 0.5); }
 .fly-cmyk i:nth-child(6) { background: rgba(244, 239, 230, 0.2); }
 
-.fly-label { display: flex; flex-direction: column; gap: 6px; color: var(--fly-cream); }
+.fly-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--fly-cream);
+  /* Rises off the bed into the air as its section arrives; wires hang from its inner edge */
+  transform-origin: var(--ox) 50%;
+  transform: translateY(-50%) translateZ(calc(var(--lift, 0) * 230px)) rotateX(calc(var(--tilt) * -0.9 * var(--lift, 0)));
+  opacity: calc(var(--tf, 0) * (0.25 + var(--lift, 0) * 0.75));
+  padding: 14px 16px;
+  border: 1px solid rgba(244, 239, 230, calc(var(--lift, 0) * 0.35));
+  background: rgba(14, 14, 12, calc(var(--lift, 0) * 0.55));
+  backface-visibility: hidden;
+}
 .fly-label-k {
   font: 700 13px/1 var(--font-condensed, 'Barlow Condensed'), sans-serif;
   letter-spacing: 0.22em;
@@ -157,10 +173,6 @@
   -webkit-text-stroke: 1px rgba(244, 239, 230, 0.35);
   transform: translateY(-100%);
 }
-.fly-callout { overflow: visible; }
-.fly-callout path { fill: none; stroke: var(--c); stroke-width: 1.6; opacity: 0.9; }
-.fly-callout circle { fill: var(--c); }
-.fly-callout .fly-callout-end { fill: var(--fly-ink); stroke: var(--c); stroke-width: 2; }
 
 /* ── Movable type: floating extruded section titles ──────────── */
 .fly-title {
@@ -172,7 +184,8 @@
   position: relative;
   transform-style: preserve-3d;
   transform-origin: 0 100%;
-  transform: translateX(var(--ax)) translateY(-100%) translateZ(150px) rotateX(calc(var(--tilt) * -0.82));
+  /* Lies on the page, then stands up into the air when its section arrives */
+  transform: translateX(var(--ax)) translateY(-100%) translateZ(calc(8px + var(--lift, 0) * 150px)) rotateX(calc(var(--tilt) * -0.82 * var(--lift, 0)));
 }
 .fly-title-l {
   position: absolute;
@@ -203,7 +216,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  transform: translateX(var(--ax)) translateY(-40%) translateZ(2px) scaleY(0.7);
+  transform: translateX(var(--ax)) translateY(-40%) translateZ(2px) scaleY(calc(0.4 + var(--lift, 0) * 0.4));
   font: 900 clamp(64px, 7.5vw, 124px)/0.9 var(--font-display, 'Bodoni Moda'), serif;
   letter-spacing: -0.02em;
   color: rgba(0, 0, 0, 0.55);
@@ -268,7 +281,7 @@
   .fly-hud { left: 8px; right: 8px; bottom: 8px; max-width: none; padding: 8px 10px; }
   .fly-hud-brand { display: none; }
   .fly-title-l, .fly-title-shadow { font-size: 44px; }
-  .fly-title-3d { transform: translateX(var(--ax)) translateY(-100%) translateZ(70px) rotateX(calc(var(--tilt) * -0.82)); }
+  .fly-title-3d { transform: translateX(var(--ax)) translateY(-100%) translateZ(calc(6px + var(--lift, 0) * 70px)) rotateX(calc(var(--tilt) * -0.82 * var(--lift, 0))); }
 }
 
 @media (prefers-reduced-motion: reduce) {
