@@ -247,6 +247,35 @@
   filter: blur(16px);
   opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.7);
 }
+/* ── Feature lifts: a photo or the main card rises off the paper as it passes ── */
+.fly-feature {
+  position: absolute;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.fly-feature-lift {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  /* Hovers up toward you and turns a little, like a print peeling off the page */
+  transform: translateZ(calc(1px + var(--lift, 0) * 110px)) rotateX(calc(var(--tilt) * -0.38 * var(--lift, 0)))
+    rotateY(calc(var(--sx, 1) * var(--lift, 0) * 6deg));
+  opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 4));
+  backface-visibility: hidden;
+}
+.fly-feature-lift > * {
+  box-shadow: 0 0 0 1px rgba(14, 14, 12, calc(var(--lift, 0) * 0.3)), 0 0 0 calc(var(--lift, 0) * 6px) var(--bg, #f4efe6);
+}
+.fly-feature-shadow {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(0.8px) translateY(calc(var(--lift, 0) * 24px));
+  background: rgba(0, 0, 0, 0.5);
+  filter: blur(18px);
+  opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.75);
+}
+.fly-ruler-sec:empty { width: 70px; padding: 0; }
+
 /* The big filler watermark would be a third copy of the section name */
 .fly .sf-watermark { display: none; }
 
