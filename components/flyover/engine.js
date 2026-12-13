@@ -71,8 +71,10 @@ const COMPANION = {
   press: 'bundle', // front page: printing press + bundled papers
   quill: 'inkpot', // op-ed: the writer's desk
   chart: 'chip', // tech desk "stack report": a market chart + a chip
-  rack: 'flask', // lab report: the one VM + experiments
+  terminal: 'chip', // tech desk: a terminal window + the chip it runs on
+  rack: 'minipc', // lab report: the server rack + a mini PC and router (the homelab)
   briefcase: 'stairs', // career: six roles, six steps
+  office: 'stairs', // career: a pixel office tower + six steps up
   coins: 'perfume', // off-duty: the collector + the nose
   tower: 'rack',
   flask: 'molecule',
@@ -100,7 +102,75 @@ function buildProp(THREE, kind, mat) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3))
     return new THREE.LineSegments(geo, mat)
   }
+  // Pixel style: every block drawn as its own little cube, the way voxel sketches look
+  const voxels = (cells, size) => {
+    const arr = []
+    const h = size / 2
+    const key = new Set(cells.map(([i, j, k]) => `${i},${j},${k}`))
+    for (const [i, j, k] of cells) {
+      // Skip blocks buried inside: only cubes with an open face get drawn
+      if ([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].every(([a, b, c]) => key.has(`${i + a},${j + b},${k + c}`))) continue
+      const x = i * size
+      const y = j * size
+      const z = k * size
+      const c = [[-h, -h, -h], [h, -h, -h], [h, h, -h], [-h, h, -h], [-h, -h, h], [h, -h, h], [h, h, h], [-h, h, h]].map(([a, b, d]) => [x + a, y + b, z + d])
+      for (const [p, q] of [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]) arr.push(...c[p], ...c[q])
+    }
+    return segs(arr)
+  }
   switch (kind) {
+    case 'office': {
+      // Pixel office tower with a setback crown and a lower wing, like a city-desk sketch
+      const cells = []
+      const block = (x0, x1, y0, y1, z0, z1) => {
+        for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) for (let k = z0; k <= z1; k++) cells.push([i, j, k])
+      }
+      block(-2, 1, -7, 1, -1, 1)
+      block(-1, 1, 2, 4, -1, 0)
+      block(0, 0, 5, 6, -1, -1)
+      block(2, 3, -7, -3, 0, 1)
+      g.add(voxels(cells, 30))
+      g.add(segs([0, 195, -30, 0, 260, -30]))
+      add(wire(new THREE.SphereGeometry(8, 6, 4)), 0, 262, -30)
+      break
+    }
+    case 'terminal': {
+      // A terminal window: title bar with three dots, a few lines of output and a cursor
+      add(edges(new THREE.BoxGeometry(320, 220, 12)))
+      g.add(segs([-160, 80, 7, 160, 80, 7]))
+      for (let i = 0; i < 3; i++) add(wire(new THREE.CircleGeometry(7, 10)), -138 + i * 22, 95, 7)
+      const lines = [[0.55, 1], [0.8, 0], [0.42, 0], [0.66, 1], [0.3, 0]]
+      const arr = []
+      lines.forEach(([len, prompt], i) => {
+        const y = 52 - i * 28
+        let x0 = -136
+        if (prompt) {
+          arr.push(x0, y + 7, 7, x0 + 10, y, 7, x0 + 10, y, 7, x0, y - 7, 7)
+          x0 += 22
+        }
+        arr.push(x0, y, 7, x0 + 260 * len, y, 7)
+      })
+      arr.push(-136, -95, 7, -126, -88, 7, -126, -88, 7, -136, -81, 7)
+      g.add(segs(arr))
+      add(edges(new THREE.BoxGeometry(14, 22, 2)), -104, -88, 8)
+      // Stand, so it reads as a screen floating on the desk
+      g.add(segs([0, -110, 0, 0, -150, 0, -60, -150, 0, 60, -150, 0]))
+      break
+    }
+    case 'minipc': {
+      // A mini PC with vents and ports, and a router with two antennas on top of it
+      add(edges(new THREE.BoxGeometry(170, 50, 170)), 0, -70, 0)
+      const v = []
+      for (let k = -3; k <= 3; k++) v.push(-50, -44, k * 18, 50, -44, k * 18)
+      v.push(-60, -80, 86, -40, -80, 86, 20, -80, 86, 60, -80, 86)
+      g.add(segs(v))
+      add(edges(new THREE.BoxGeometry(16, 10, 2)), -20, -60, 86)
+      add(wire(new THREE.CircleGeometry(6, 8)), 60, -60, 86)
+      add(edges(new THREE.BoxGeometry(190, 26, 120)), 0, -32, 0)
+      for (let k = -2; k <= 2; k++) add(wire(new THREE.CircleGeometry(4, 6)), k * 20, -32, 61)
+      g.add(segs([-70, -19, -40, -100, 110, -40, 70, -19, -40, 100, 110, -40]))
+      break
+    }
     case 'press': {
       add(wire(new THREE.CylinderGeometry(55, 55, 360, 18, 1, true)), 0, 60, 0, 0, 0, Math.PI / 2)
       add(wire(new THREE.CylinderGeometry(55, 55, 360, 18, 1, true)), 0, -60, 0, 0, 0, Math.PI / 2)
@@ -442,7 +512,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     if (!player && sfx) {
       try {
         // Zen pack: dry wood, paper and brush textures, the quietest of the packs
-        player = sfx({ pack: 'zen', volume: 0.55, enabled: true, maxVoices: 6, cooldownMs: 40, preferences: { key: 'prg-sfx' } })
+        player = sfx({ pack: 'zen', volume: 1, enabled: true, maxVoices: 6, cooldownMs: 40, preferences: { key: 'prg-sfx' } })
       } catch (err) {
         console.warn('[flyover] sound unavailable', err)
         player = null
@@ -450,6 +520,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     }
     return player
   }
+  // Cue volumes sit near uisfx's own full level: the zen sounds are soft to begin with
   function play(cue, opts) {
     if (!soundOn || !player) return
     try {
@@ -1038,8 +1109,8 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
         const l = state.tiltF > 0.001 ? liftAt(f.y, f.h) : 0
         if (Math.abs(l - f.lift) < 0.003) continue
         if (state.tiltF > 0.5 && f.lift >= 0) {
-          if (f.lift < 0.5 && l >= 0.5) play('drag-start', { volume: 0.06, playbackRate: 1.15 })
-          else if (f.lift > 0.5 && l <= 0.5) play('drop', { volume: 0.05, playbackRate: 1.15 })
+          if (f.lift < 0.5 && l >= 0.5) play('drag-start', { volume: 0.5, playbackRate: 1.15 })
+          else if (f.lift > 0.5 && l <= 0.5) play('drop', { volume: 0.45, playbackRate: 1.15 })
         }
         f.lift = l
         f.wrap.style.setProperty('--lift', l.toFixed(3))
@@ -1049,8 +1120,8 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
       sec.liftNow = l
       if (Math.abs(l - sec.lift) < 0.003) continue
       if (state.tiltF > 0.5 && sec.lift >= 0 && sec.titleEl) {
-        if (sec.lift < 0.5 && l >= 0.5) play('drag-start', { volume: 0.07 })
-        else if (sec.lift > 0.5 && l <= 0.5) play('drop', { volume: 0.05 })
+        if (sec.lift < 0.5 && l >= 0.5) play('drag-start', { volume: 0.6 })
+        else if (sec.lift > 0.5 && l <= 0.5) play('drop', { volume: 0.55 })
       }
       sec.lift = l
       const v = l.toFixed(3)
@@ -1132,7 +1203,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
         const inside = st.on ? dy > -vh * 0.95 && dy < vh * 0.62 : dy > -vh * 0.78 && dy < vh * 0.5
         const was = st.on
         st.on = live && near && lift > 0.15 && inside
-        if (st.on !== was) play(st.on ? 'snap' : 'release', { volume: st.on ? 0.045 : 0.03, playbackRate: 0.85 + (st.t % 5) * 0.06, retrigger: 'overlap', cooldownMs: 70 })
+        if (st.on !== was) play(st.on ? 'snap' : 'release', { volume: st.on ? 0.55 : 0.4, playbackRate: 0.85 + (st.t % 5) * 0.06, retrigger: 'overlap', cooldownMs: 70 })
         // Integrate in small steps so the bounce is the same at any frame rate
         let rem = state.still ? 0 : dt
         if (state.still) {
@@ -1286,7 +1357,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     if (idx !== state.active && state.sections[idx]) {
       if (state.active !== -1) {
         state.pulse = 1
-        if (state.tiltF > 0.3) play('open', { volume: 0.09 })
+        if (state.tiltF > 0.3) play('open', { volume: 0.8 })
       }
       state.active = idx
       const sec = state.sections[idx]
@@ -1313,7 +1384,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     const sp = Math.abs(state.vel)
     if (sp < 120) state.rest = (state.rest || 0) + dt
     else if (sp > 700) {
-      if ((state.rest || 0) > 0.35) play('swipe', { volume: Math.min(0.13, 0.05 + sp / 40000), playbackRate: state.vel > 0 ? 1 : 0.88 })
+      if ((state.rest || 0) > 0.35) play('swipe', { volume: Math.min(0.9, 0.45 + sp / 8000), playbackRate: state.vel > 0 ? 1 : 0.88 })
       state.rest = 0
     }
     const g = geometry()
@@ -1589,7 +1660,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
         if (best < 10 && !st.hover) {
           st.hover = true
           st.v += 5
-          play('hover', { volume: 0.09, playbackRate: 0.8 + (i % 6) * 0.08, retrigger: 'overlap', cooldownMs: 30 })
+          play('hover', { volume: 0.85, playbackRate: 0.8 + (i % 6) * 0.08, retrigger: 'overlap', cooldownMs: 30 })
         } else if (best > 26) st.hover = false
       })
     }
@@ -1630,7 +1701,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     store.set('prg-motion', motionPref)
     state.still = motionStill()
     paintA11y()
-    play(state.still ? 'toggle-off' : 'toggle-on', { volume: 0.12 })
+    play(state.still ? 'toggle-off' : 'toggle-on', { volume: 0.9 })
   })
   btnSound.addEventListener('click', async () => {
     soundOn = !soundOn
@@ -1639,7 +1710,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     if (soundOn) {
       const pl = getPlayer()
       await pl?.unlock()
-      play('toggle-on', { volume: 0.14 })
+      play('toggle-on', { volume: 0.9 })
     } else player?.stopAll()
   })
   btnCurl.addEventListener('click', () => {

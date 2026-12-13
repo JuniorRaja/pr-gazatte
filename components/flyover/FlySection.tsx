@@ -4,6 +4,8 @@ type Prop =
   | 'press'
   | 'quill'
   | 'chart'
+  | 'terminal'
+  | 'office'
   | 'coins'
   | 'rack'
   | 'briefcase'

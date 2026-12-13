@@ -32,10 +32,10 @@ export default function Home() {
         <FlySection title="Op-Ed" kicker="P.2 · Opinion" dek="A person, not a résumé." object="quill" accent={C}>
           <OpEd />
         </FlySection>
-        <FlySection title="Tech Desk" kicker="P.3 · Technology" dek=".NET, gRPC, Redis, YARP. The stack report." object="chart" accent={M}>
+        <FlySection title="Tech Desk" kicker="P.3 · Technology" dek=".NET, gRPC, Redis, YARP. The stack report." object="terminal" accent={M}>
           <TechDesk />
         </FlySection>
-        <FlySection title="Career" kicker="P.4 · Business" dek="Seven-plus years on the career beat." object="briefcase" accent={Y}>
+        <FlySection title="Career" kicker="P.4 · Business" dek="Seven-plus years on the career beat." object="office" accent={Y}>
           <BusinessPages />
         </FlySection>
         <FlySection title="Lab Report" kicker="P.5 · Self-hosting" dek="Servers, homelabs and infrastructure." object="rack" accent={K}>
