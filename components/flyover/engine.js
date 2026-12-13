@@ -71,10 +71,8 @@ const COMPANION = {
   press: 'bundle', // front page: printing press + bundled papers
   quill: 'inkpot', // op-ed: the writer's desk
   chart: 'chip', // tech desk "stack report": a market chart + a chip
-  terminal: 'chip', // tech desk: a terminal window + the chip it runs on
-  rack: 'minipc', // lab report: the server rack + a mini PC and router (the homelab)
+  rack: 'flask', // lab report: the one VM + experiments
   briefcase: 'stairs', // career: six roles, six steps
-  office: 'stairs', // career: a pixel office tower + six steps up
   coins: 'perfume', // off-duty: the collector + the nose
   tower: 'rack',
   flask: 'molecule',
@@ -102,75 +100,7 @@ function buildProp(THREE, kind, mat) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3))
     return new THREE.LineSegments(geo, mat)
   }
-  // Pixel style: every block drawn as its own little cube, the way voxel sketches look
-  const voxels = (cells, size) => {
-    const arr = []
-    const h = size / 2
-    const key = new Set(cells.map(([i, j, k]) => `${i},${j},${k}`))
-    for (const [i, j, k] of cells) {
-      // Skip blocks buried inside: only cubes with an open face get drawn
-      if ([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].every(([a, b, c]) => key.has(`${i + a},${j + b},${k + c}`))) continue
-      const x = i * size
-      const y = j * size
-      const z = k * size
-      const c = [[-h, -h, -h], [h, -h, -h], [h, h, -h], [-h, h, -h], [-h, -h, h], [h, -h, h], [h, h, h], [-h, h, h]].map(([a, b, d]) => [x + a, y + b, z + d])
-      for (const [p, q] of [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]) arr.push(...c[p], ...c[q])
-    }
-    return segs(arr)
-  }
   switch (kind) {
-    case 'office': {
-      // Pixel office tower with a setback crown and a lower wing, like a city-desk sketch
-      const cells = []
-      const block = (x0, x1, y0, y1, z0, z1) => {
-        for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) for (let k = z0; k <= z1; k++) cells.push([i, j, k])
-      }
-      block(-2, 1, -7, 1, -1, 1)
-      block(-1, 1, 2, 4, -1, 0)
-      block(0, 0, 5, 6, -1, -1)
-      block(2, 3, -7, -3, 0, 1)
-      g.add(voxels(cells, 30))
-      g.add(segs([0, 195, -30, 0, 260, -30]))
-      add(wire(new THREE.SphereGeometry(8, 6, 4)), 0, 262, -30)
-      break
-    }
-    case 'terminal': {
-      // A terminal window: title bar with three dots, a few lines of output and a cursor
-      add(edges(new THREE.BoxGeometry(320, 220, 12)))
-      g.add(segs([-160, 80, 7, 160, 80, 7]))
-      for (let i = 0; i < 3; i++) add(wire(new THREE.CircleGeometry(7, 10)), -138 + i * 22, 95, 7)
-      const lines = [[0.55, 1], [0.8, 0], [0.42, 0], [0.66, 1], [0.3, 0]]
-      const arr = []
-      lines.forEach(([len, prompt], i) => {
-        const y = 52 - i * 28
-        let x0 = -136
-        if (prompt) {
-          arr.push(x0, y + 7, 7, x0 + 10, y, 7, x0 + 10, y, 7, x0, y - 7, 7)
-          x0 += 22
-        }
-        arr.push(x0, y, 7, x0 + 260 * len, y, 7)
-      })
-      arr.push(-136, -95, 7, -126, -88, 7, -126, -88, 7, -136, -81, 7)
-      g.add(segs(arr))
-      add(edges(new THREE.BoxGeometry(14, 22, 2)), -104, -88, 8)
-      // Stand, so it reads as a screen floating on the desk
-      g.add(segs([0, -110, 0, 0, -150, 0, -60, -150, 0, 60, -150, 0]))
-      break
-    }
-    case 'minipc': {
-      // A mini PC with vents and ports, and a router with two antennas on top of it
-      add(edges(new THREE.BoxGeometry(170, 50, 170)), 0, -70, 0)
-      const v = []
-      for (let k = -3; k <= 3; k++) v.push(-50, -44, k * 18, 50, -44, k * 18)
-      v.push(-60, -80, 86, -40, -80, 86, 20, -80, 86, 60, -80, 86)
-      g.add(segs(v))
-      add(edges(new THREE.BoxGeometry(16, 10, 2)), -20, -60, 86)
-      add(wire(new THREE.CircleGeometry(6, 8)), 60, -60, 86)
-      add(edges(new THREE.BoxGeometry(190, 26, 120)), 0, -32, 0)
-      for (let k = -2; k <= 2; k++) add(wire(new THREE.CircleGeometry(4, 6)), k * 20, -32, 61)
-      g.add(segs([-70, -19, -40, -100, 110, -40, 70, -19, -40, 100, 110, -40]))
-      break
-    }
     case 'press': {
       add(wire(new THREE.CylinderGeometry(55, 55, 360, 18, 1, true)), 0, 60, 0, 0, 0, Math.PI / 2)
       add(wire(new THREE.CylinderGeometry(55, 55, 360, 18, 1, true)), 0, -60, 0, 0, 0, Math.PI / 2)
@@ -407,10 +337,9 @@ function buildSkyline(THREE, mat, y0, y1, x, calm) {
  * @param {object} opts
  * @param {HTMLElement} opts.root   element with .fly-world canvas, .fly-stage > .fly-plate > (.fly-bed, .fly-sheet, .fly-type), .fly-spacer
  * @param {any} opts.THREE          three.js namespace
- * @param {string} [opts.homeHref]  unused, kept so older callers still work
- * @param {Function} [opts.sfx]     createUISFX from the uisfx package; no sound button without it
+ * @param {string} [opts.homeHref]  link for "Read it flat"
  */
-export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
+export function createFlyover({ root, THREE, homeHref = '/' }) {
   const stage = root.querySelector('.fly-stage')
   const plate = root.querySelector('.fly-plate')
   const sheet = root.querySelector('.fly-sheet')
@@ -420,30 +349,6 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
   const worldCanvas = root.querySelector('.fly-world')
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const store = {
-    get(k) {
-      try {
-        return localStorage.getItem(k)
-      } catch {
-        return null
-      }
-    },
-    set(k, v) {
-      try {
-        localStorage.setItem(k, v)
-      } catch {}
-    },
-  }
-  function viewPref() {
-    try {
-      return sessionStorage.getItem('prg-view')
-    } catch {
-      return null
-    }
-  }
-  // The reader's own choice wins over the system setting, either way
-  let motionPref = store.get('prg-motion')
-  const motionStill = () => (motionPref === 'off' ? true : motionPref === 'on' ? false : reduced.matches)
   const state = {
     s: window.scrollY,
     target: window.scrollY,
@@ -458,9 +363,8 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     tiltF: 0,
     tilt: 0,
     calm: false,
-    still: motionStill(),
-    // Every visit opens in 3D. A Flat pick holds for this tab only, so it never hides the 3D next time
-    enabled3d: viewPref() !== 'flat',
+    still: reduced.matches,
+    enabled3d: !reduced.matches,
     curl: false,
     active: -1,
     pulse: 0,
@@ -480,73 +384,25 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
 
   /* ── HUD ─────────────────────────────────────────────────── */
   const hud = el('div', 'fly-hud', root)
-  void homeHref
-  // One small row: where you are, and a 3D / Flat switch the browser remembers
   hud.innerHTML = `
-    <span class="fly-hud-depth" aria-live="off"><i>Front page</i><b>0000</b></span>
-    <span class="fly-view" role="group" aria-label="View">
-      <button type="button" data-view="3d">3D</button><button type="button" data-view="flat">Flat</button>
-    </span>
-    <span class="fly-hud-note" hidden></span>`
+    <div class="fly-hud-row">
+      <span class="fly-hud-brand">The PR Gazette · Flyover Edition</span>
+      <span class="fly-hud-depth" aria-live="off"><b>0000</b> px · <i>Front page</i></span>
+    </div>
+    <div class="fly-hud-row fly-hud-btns">
+      <button type="button" data-act="3d" aria-pressed="true">3D on</button>
+      <button type="button" data-act="curl" hidden aria-pressed="false" title="Chrome lab: bends the paper with HTML-in-Canvas">Curl · lab</button>
+      <a href="${homeHref}">Read it flat →</a>
+    </div>
+    <div class="fly-hud-note" hidden></div>`
   const hudDepth = hud.querySelector('.fly-hud-depth b')
   const hudSection = hud.querySelector('.fly-hud-depth i')
-  const btn3d = hud.querySelector('[data-view="3d"]')
-  const btnFlat = hud.querySelector('[data-view="flat"]')
-  // The Chrome-only curl lab has no button any more; its code stays dormant
-  const btnCurl = null
+  const btn3d = hud.querySelector('[data-act="3d"]')
+  const btnCurl = hud.querySelector('[data-act="curl"]')
   const hudNote = hud.querySelector('.fly-hud-note')
-  function paintView() {
-    btn3d.setAttribute('aria-pressed', String(state.enabled3d))
-    btnFlat.setAttribute('aria-pressed', String(!state.enabled3d))
-  }
   const progress = el('div', 'fly-progress', root)
-
-  /* ── Motion and sound switches, in the site footer ────────── */
-  // Footer.tsx leaves an empty [data-fly-switches] slot; without it they sit in the corner
-  const slot = sheet.querySelector('[data-fly-switches]')
-  const a11y = el('div', slot ? 'fly-a11y fly-a11y-foot' : 'fly-a11y', slot || root)
-  a11y.setAttribute('role', 'group')
-  a11y.setAttribute('aria-label', 'Motion and sound')
-  a11y.innerHTML = `<button type="button" data-act="motion"></button><button type="button" data-act="sound"></button>`
-  const btnMotion = a11y.querySelector('[data-act="motion"]')
-  const btnSound = a11y.querySelector('[data-act="sound"]')
-  let soundOn = store.get('prg-sound') === 'on'
-  let player = null
-  if (!sfx) btnSound.hidden = true
-  function paintA11y() {
-    btnMotion.setAttribute('aria-pressed', String(!state.still))
-    btnMotion.innerHTML = `<i aria-hidden="true"></i>Motion ${state.still ? 'off' : 'on'}`
-    btnMotion.title = state.still ? 'Turn the 3D flight and moving strings back on' : 'Stop the 3D flight and all movement'
-    btnSound.setAttribute('aria-pressed', String(soundOn))
-    btnSound.innerHTML = `<i aria-hidden="true"></i>Sound ${soundOn ? 'on' : 'off'}`
-    btnSound.title = soundOn ? 'Mute the page sounds' : 'Quiet paper sounds as you scroll and touch the strings'
-  }
-  function getPlayer() {
-    if (!player && sfx) {
-      try {
-        // Glass pack: bright, clear pings with sparkle. The zen pack's low pure tones sounded muffled
-        player = sfx({ pack: 'glass', volume: 1, enabled: true, maxVoices: 6, cooldownMs: 40, preferences: { key: 'prg-sfx-glass' } })
-      } catch (err) {
-        console.warn('[flyover] sound unavailable', err)
-        player = null
-      }
-    }
-    return player
-  }
-  // Cue volumes sit near uisfx's own full level: the zen sounds are soft to begin with
-  function play(cue, opts) {
-    if (!soundOn || !player) return
-    try {
-      player.play(cue, opts)
-    } catch {}
-  }
-  // Browsers only start audio after a tap or key press
-  const unlockOnce = () => {
-    if (soundOn) getPlayer()?.unlock()
-  }
-  window.addEventListener('pointerdown', unlockOnce, { once: true })
-  window.addEventListener('keydown', unlockOnce, { once: true })
   const hicApi = htmlInCanvasSupport()
+  if (hicApi) btnCurl.hidden = false
 
   const note = (msg) => {
     hudNote.textContent = msg
@@ -679,18 +535,8 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
         const item = sec.items.find((it) => !headText.includes(it.text.toLowerCase()) && !it.text.toLowerCase().includes(headText || '\u0000'))
         if (item) sec.labelTarget = { x: left ? item.x - 6 : item.x + item.w + 6, y: item.y + Math.min(14, item.h / 2) }
         lab.innerHTML = `<span class="fly-label-k">${esc((sec.kicker.split('·')[1] || sec.kicker).trim())}</span>${item ? `<span class="fly-label-t">${esc(item.text)}</span>` : ''}<span class="fly-label-d">${esc(sec.dek)}</span>`
-        // Shrink the label's title until its longest word fits, so no word splits mid-way
-        const tEl = lab.querySelector('.fly-label-t')
-        if (tEl) {
-          let size = labelW >= 200 ? 34 : 26
-          while (size > 18 && tEl.scrollWidth > tEl.clientWidth + 1) { size -= 2; tEl.style.fontSize = size + 'px' }
-          if (tEl.scrollWidth > tEl.clientWidth + 1) tEl.style.overflowWrap = 'anywhere'
-        }
         sec.labelEl = lab
-        sec.labelLeft = left
-        sec.nx = 0
         sec.anchor = { x: left ? lx + labelW + 12 : lx - 12, y: ly }
-        sec.anchorX0 = sec.anchor.x
       }
       // The section's own headline lifts off the page: a copy takes its exact place, the original
       // fades out underneath, and the copy stands up into the air. Only one headline shows at a time.
@@ -713,7 +559,6 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
         copy.style.margin = '0'
         t.querySelector('.fly-title-paper').appendChild(copy)
         sec.titleEl = t
-        sec.titleY = r.y - pad + t.offsetHeight
         sec.headEl = head
       }
       // Photo lift: the section's biggest photo rises off the paper (text blocks stay flat)
@@ -748,150 +593,11 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     })
   }
 
-  /* ── Bend: the far part of the paper curls up and toward you ── */
-  // Three hinged strips past a bend line above the middle of the view. Each strip is a
-  // window onto a copy of the sheet, so the curl shows the real page. The flat sheet
-  // carries on underneath and the curl sits in front of it.
-  const bendLayer = el('div', 'fly-bend', plate)
-  bendLayer.setAttribute('aria-hidden', 'true')
-  bendLayer.inert = true
-  const SEG_L = [160, 180, 1800]
-  const SEG_D = [9, 9, 8]
-  const bend = { segs: [], hinges: [], on: false }
-  // The top-edge curl; set to false to switch it off
-  const CURL_ON = true
-
-  function fade(node, v) {
-    node.style.opacity = v
-    for (const m of node._flyMirrors || []) m.style.opacity = v
-  }
-
-  function buildBend() {
-    bendLayer.innerHTML = ''
-    bend.segs = []
-    bend.on = false
-    bendLayer.style.display = 'none'
-    // Phones keep the plain tilt: three extra copies of the page cost too much there
-    if (state.calm || !CURL_ON || state.glLost) return
-    const marks = []
-    for (const sec of state.sections) {
-      if (sec.headEl) marks.push(sec.headEl)
-      for (const f of sec.features || []) marks.push(f.orig)
-    }
-    marks.forEach((n, i) => n.setAttribute('data-fly-k', String(i)))
-    const mirrors = marks.map(() => [])
-    for (let k = 0; k < SEG_L.length; k++) {
-      const win = el('div', 'fly-bend-seg', bendLayer)
-      win.style.height = SEG_L[k] + 'px'
-      const copy = sheet.cloneNode(true)
-      copy.className = 'fly-sheet fly-bend-sheet'
-      copy.removeAttribute('id')
-      copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'))
-      copy.querySelectorAll('img').forEach((img) => img.setAttribute('loading', 'eager'))
-      copy.querySelectorAll('[data-fly-k]').forEach((n) => mirrors[+n.dataset.flyK]?.push(n))
-      win.appendChild(copy)
-      bend.segs.push({ win, copy, L: SEG_L[k] })
-    }
-    marks.forEach((n, i) => {
-      n.removeAttribute('data-fly-k')
-      n._flyMirrors = mirrors[i]
-    })
-  }
-
-  /** Where a point on the paper (sheet y, height z) ends up once the far part curls. */
-  function bendPt(y, z) {
-    let yy = y
-    let zz = z
-    let th = 0
-    const H = bend.hinges
-    for (let j = H.length - 1; j >= 0; j--) {
-      const hj = H[j]
-      if (y >= hj.y) continue
-      const c = Math.cos(hj.r)
-      const sn = Math.sin(hj.r)
-      const dy = yy - hj.y
-      yy = hj.y + dy * c + zz * sn
-      zz = -dy * sn + zz * c
-      th += hj.r
-    }
-    return [yy, zz, th]
-  }
-
-  // Lifted headlines and photos ride the curl as rigid pieces, pinned at their bottom edge
-  function bendCss(y) {
-    if (!bend.hinges.length || y >= bend.hinges[0].y) return 'none'
-    const [by, bz, th] = bendPt(y, 0)
-    return `translate3d(0,${(by - y).toFixed(1)}px,${bz.toFixed(1)}px) rotateX(${(-th * 180 / Math.PI).toFixed(2)}deg)`
-  }
-
-  // A piece on the curl already faces you more, so it stands up by less: its own --tilt drops by the curl
-  function setBend(node, rec, key, y) {
-    const v = bendCss(y)
-    let tilt = ''
-    if (v !== 'none') {
-      const th = bendPt(y, 0)[2] * 180 / Math.PI
-      tilt = Math.max(0, state.tilt - th).toFixed(2) + 'deg'
-    }
-    const k = v + tilt
-    if (k === rec[key]) return
-    rec[key] = k
-    node.style.setProperty('--bend', v)
-    if (tilt) node.style.setProperty('--tilt', tilt)
-    else node.style.removeProperty('--tilt')
-  }
-
-  function updateBend(g) {
-    const on = bend.segs.length > 0 && state.tiltF > 0.02 && !state.curl
-    if (on !== bend.on) {
-      bendLayer.style.display = on ? '' : 'none'
-      bend.on = on
-    }
-    bend.hinges = []
-    if (on) {
-      // Bend line: about halfway between the middle of the view and its top edge, on the paper
-      const T = g.tilt * Math.PI / 180
-      const h = state.vh / 2
-      const a = (h * (state.P + g.pull)) / Math.max(1, Math.cos(T) * state.P - h * Math.sin(T))
-      let y = state.s + g.R - 0.42 * a
-      let tf = ''
-      bend.segs.forEach((seg, k) => {
-        const d = SEG_D[k] * state.tiltF
-        bend.hinges.push({ y, r: d * Math.PI / 180 })
-        tf += `translateY(${y.toFixed(1)}px) rotateX(${(-d).toFixed(3)}deg) translateY(${(-y).toFixed(1)}px) `
-        const top = y - seg.L
-        seg.win.style.transform = `${tf}translate3d(0,${top.toFixed(1)}px,1px)`
-        seg.copy.style.transform = `translateY(${(-top).toFixed(1)}px)`
-        y = top
-      })
-    }
-    const lo = state.s - state.vh * 3
-    const hi = state.s + state.vh
-    for (const sec of state.sections) {
-      if (sec.top > hi || sec.top + sec.height < lo) {
-        if (sec.bendOff) continue
-        sec.bendOff = true
-      } else sec.bendOff = false
-      if (sec.titleEl) setBend(sec.titleEl, sec, 'titleBend', sec.bendOff ? 1e9 : sec.titleY)
-      for (const f of sec.features || []) setBend(f.wrap, f, 'bend', sec.bendOff ? 1e9 : f.y + f.h)
-    }
-  }
-
   /* ── Three.js world ──────────────────────────────────────── */
   // Wires cross the opaque sheet, so they draw on a clear canvas above the stage
   const wireCanvas = el('canvas', 'fly-wires')
   wireCanvas.setAttribute('aria-hidden', 'true')
   root.insertBefore(wireCanvas, stage.nextSibling)
-  // If the browser runs short of graphics memory it drops the 3D canvases, and the objects and
-  // strings vanish. The page copies behind the top curl are the heaviest thing on screen, so
-  // let them go for this visit; three.js redraws everything once the browser gives the canvas back.
-  const onGlLost = () => {
-    if (state.glLost) return
-    state.glLost = true
-    console.warn('[flyover] the browser dropped the 3D canvas; turning the top curl off to free memory')
-    buildBend()
-  }
-  worldCanvas.addEventListener('webglcontextlost', onGlLost)
-  wireCanvas.addEventListener('webglcontextlost', onGlLost)
   let wireRenderer = null
   let renderer, scene, camera, rollG, outer, mid, inner, gridMinor, gridMajor
   let props = []
@@ -1143,50 +849,19 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
       for (const f of sec.features || []) {
         const l = state.tiltF > 0.001 ? liftAt(f.y, f.h) : 0
         if (Math.abs(l - f.lift) < 0.003) continue
-        if (state.tiltF > 0.5 && f.lift >= 0) {
-          if (f.lift < 0.5 && l >= 0.5) play('drag-start', { volume: 0.5, playbackRate: 1.15 })
-          else if (f.lift > 0.5 && l <= 0.5) play('drop', { volume: 0.45, playbackRate: 1.15 })
-        }
         f.lift = l
         f.wrap.style.setProperty('--lift', l.toFixed(3))
-        fade(f.orig, l > 0.002 ? String(1 - Math.min(1, l * 4) * state.tiltF) : '')
+        f.orig.style.opacity = l > 0.002 ? String(1 - Math.min(1, l * 4) * state.tiltF) : ''
       }
       const l = state.tiltF > 0.001 ? liftFor(sec) : 0
       sec.liftNow = l
       if (Math.abs(l - sec.lift) < 0.003) continue
-      if (state.tiltF > 0.5 && sec.lift >= 0 && sec.titleEl) {
-        if (sec.lift < 0.5 && l >= 0.5) play('drag-start', { volume: 0.6 })
-        else if (sec.lift > 0.5 && l <= 0.5) play('drop', { volume: 0.55 })
-      }
       sec.lift = l
       const v = l.toFixed(3)
       sec.titleEl?.style.setProperty('--lift', v)
-      if (sec.headEl) fade(sec.headEl, l > 0.002 ? String(1 - Math.min(1, l * 4) * state.tiltF) : '')
+      if (sec.headEl) sec.headEl.style.opacity = l > 0.002 ? String(1 - Math.min(1, l * 4) * state.tiltF) : ''
 
       sec.labelEl?.style.setProperty('--lift', v)
-    }
-  }
-
-  // Side labels hang in the air beyond the sheet's edge; perspective can carry them past the
-  // screen edge. Every few frames, slide any lifted label back so it stays fully on screen.
-  function keepLabelsOnScreen() {
-    const gap = 14
-    for (const sec of state.sections) {
-      const lab = sec.labelEl
-      if (!lab || !(sec.liftNow > 0.15)) continue
-      const r = lab.getBoundingClientRect()
-      const w = lab.offsetWidth
-      if (!w || !r.width) continue
-      const k = r.width / w
-      let nx = sec.nx
-      if (r.right > state.vw - gap) nx -= (r.right - (state.vw - gap)) / k
-      else if (r.left < gap) nx += (gap - r.left) / k
-      else if (sec.labelLeft ? nx > 0 && r.left > gap + 30 : nx < 0 && r.right < state.vw - gap - 30) nx *= 0.8
-      nx = Math.max(-w, Math.min(w, nx))
-      if (Math.abs(nx - sec.nx) < 0.5) continue
-      sec.nx = nx
-      lab.style.setProperty('--nx', nx.toFixed(1) + 'px')
-      if (sec.anchor && sec.anchorX0 != null) sec.anchor.x = sec.anchorX0 + nx
     }
   }
 
@@ -1204,19 +879,16 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
       for (const f of sec.features) {
         const r = f.r
         const l = Math.max(0, f.lift)
-        const [oy, oz, th] = bendPt(r.y + r.h, 0)
-        const a = -0.38 * Math.max(0, state.tilt - th / rad) * l * rad
+        const a = -0.38 * state.tilt * l * rad
         const b = (f.sx || 1) * l * 6 * rad
         const pts = []
         let bad = false
-        const ct = Math.cos(th)
-        const st = Math.sin(th)
         for (const [dx, dy] of [[-r.w / 2, -r.h], [r.w / 2, -r.h], [r.w / 2, 0], [-r.w / 2, 0]]) {
           const x1 = dx * Math.cos(b)
           const z1 = -dx * Math.sin(b)
           const y2 = dy * Math.cos(a) - z1 * Math.sin(a)
           const z2 = dy * Math.sin(a) + z1 * Math.cos(a) + 1 + l * 110
-          HV.set(r.x + r.w / 2 + x1, -(oy + y2 * ct + z2 * st), oz - y2 * st + z2 * ct).applyMatrix4(inner.matrixWorld).project(camera)
+          HV.set(r.x + r.w / 2 + x1, -(r.y + r.h + y2), z2).applyMatrix4(inner.matrixWorld).project(camera)
           if (HV.z > 1 || HV.z < -1) { bad = true; break }
           pts.push([(HV.x + 1) / 2 * vw, (1 - HV.y) / 2 * vh])
         }
@@ -1259,9 +931,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
         const tg = st.from === 'label' && sec.labelTarget ? sec.labelTarget : sec.targets[st.t]
         const dy = tg.y - pivot
         const inside = st.on ? dy > -vh * 0.95 && dy < vh * 0.62 : dy > -vh * 0.78 && dy < vh * 0.5
-        const was = st.on
         st.on = live && near && lift > 0.15 && inside
-        if (st.on !== was) play(st.on ? 'snap' : 'release', { volume: st.on ? 0.55 : 0.4, playbackRate: 1 + (st.t % 5) * 0.07, retrigger: 'overlap', cooldownMs: 70 })
         // Integrate in small steps so the bounce is the same at any frame rate
         let rem = state.still ? 0 : dt
         if (state.still) {
@@ -1307,13 +977,6 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
           const span = Math.abs(P3.x - P0.x)
           P1.set(P0.x + dir * span * 0.35, P0.y + (P3.y - P0.y) * 0.15 + sway, P0.z + 60 + bend)
           P2.set(P3.x - dir * Math.min(120, span * 0.25), P3.y + 20 - sway * 0.5 + bend * 0.4, 70 + bend * 0.6)
-        }
-        // Land on the curl where the paper bends up
-        if (bend.hinges.length) {
-          const [y3, z3] = bendPt(-P3.y, P3.z)
-          const [y2, z2] = bendPt(-P2.y, P2.z)
-          P3.set(P3.x, -y3, z3)
-          P2.set(P2.x, -y2, z2)
         }
         const pos = st.ln.geometry.attributes.position.array
         const n = Math.max(2, Math.ceil(f * WIRE_PTS))
@@ -1413,13 +1076,10 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     let idx = 0
     for (const sec of state.sections) if (sec.top <= y) idx = sec.i
     if (idx !== state.active && state.sections[idx]) {
-      if (state.active !== -1) {
-        state.pulse = 1
-        if (state.tiltF > 0.3) play('open', { volume: 0.8 })
-      }
+      if (state.active !== -1) state.pulse = 1
       state.active = idx
       const sec = state.sections[idx]
-      hudSection.textContent = sec.title || (idx === 0 ? 'Front page' : 'Colophon')
+      hudSection.textContent = sec.title || 'Front page'
       root.style.setProperty('--chapter', sec.accent)
       const [r, gg, b] = hexToRgb(sec.accent.startsWith('#') ? sec.accent : SEPIA)
       root.style.setProperty('--chapter-rgb', `${r},${gg},${b}`)
@@ -1438,19 +1098,10 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     state.s = lerp(state.s, state.target, k)
     if (Math.abs(state.s - state.target) < 0.05) state.s = state.target
     state.vel = lerp(state.vel, (state.s - prev) / Math.max(dt, 1e-3), 0.12)
-    // A paper rustle when a scroll starts from rest
-    const sp = Math.abs(state.vel)
-    if (sp < 120) state.rest = (state.rest || 0) + dt
-    else if (sp > 700) {
-      if ((state.rest || 0) > 0.35) play('swipe', { volume: Math.min(0.9, 0.45 + sp / 8000), playbackRate: state.vel > 0 ? 1.12 : 1 })
-      state.rest = 0
-    }
     const g = geometry()
     applyCss(g)
-    updateBend(g)
     updateSection()
     updateLifts()
-    if (!state.calm && (state.lf = (state.lf || 0) + 1) % 8 === 0) keepLabelsOnScreen()
     // Chapter colour drift, with a brief flash on the grid at each new section
     state.pulse = Math.max(0, state.pulse - dt * 1.2)
     tint.lerp(chapterTarget, 0.04)
@@ -1588,7 +1239,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
       curl.onPaint = onPaint
       state.curl = true
       root.classList.add('fly-curling')
-      btnCurl?.setAttribute('aria-pressed', 'true')
+      btnCurl.setAttribute('aria-pressed', 'true')
       note('Lab mode: the paper is drawn live by Chrome and bent in WebGL. Links are not clickable in this mode yet.')
     } catch (err) {
       console.warn('[flyover] curl unavailable', err)
@@ -1611,7 +1262,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     curl = null
     state.curl = false
     root.classList.remove('fly-curling')
-    btnCurl?.setAttribute('aria-pressed', 'false')
+    btnCurl.setAttribute('aria-pressed', 'false')
   }
 
   function curlFrame(g) {
@@ -1684,62 +1335,10 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
   }
 
 
-  /* ── Touch a string: it twangs and, with sound on, plucks ── */
-  const HP = new THREE.Vector3()
-  let hoverQueued = false
-  let px = -1
-  let py = -1
-  function checkStringHover() {
-    hoverQueued = false
-    if (!camera || state.still || state.tiltF < 0.3) return
-    const { vw, vh } = state
-    for (const w of wires) {
-      if (!w.group.visible) continue
-      w.strings.forEach((st, i) => {
-        if (st.p < 0.85) return
-        const pos = st.ln.geometry.attributes.position.array
-        const n = st.ln.geometry.drawRange.count
-        let best = 1e9
-        let lx = 0
-        let ly = 0
-        for (let k = 0; k < n; k += 3) {
-          HP.set(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]).applyMatrix4(st.ln.matrixWorld).project(camera)
-          const x = (HP.x + 1) / 2 * vw
-          const y = (1 - HP.y) / 2 * vh
-          if (k > 0) {
-            // Distance from the pointer to this piece of the string
-            const dx = x - lx
-            const dy = y - ly
-            const t = clamp(((px - lx) * dx + (py - ly) * dy) / (dx * dx + dy * dy || 1), 0, 1)
-            best = Math.min(best, Math.hypot(px - (lx + dx * t), py - (ly + dy * t)))
-          }
-          lx = x
-          ly = y
-        }
-        if (best < 10 && !st.hover) {
-          st.hover = true
-          st.v += 5
-          play('hover', { volume: 0.85, playbackRate: 1.05 + (i % 6) * 0.08, retrigger: 'overlap', cooldownMs: 30 })
-        } else if (best > 26) st.hover = false
-      })
-    }
-  }
-  function onPointerMove(e) {
-    if (e.pointerType === 'touch') return
-    px = e.clientX
-    py = e.clientY
-    if (!hoverQueued) {
-      hoverQueued = true
-      requestAnimationFrame(checkStringHover)
-    }
-  }
-  window.addEventListener('pointermove', onPointerMove, { passive: true })
-
   /* ── Wiring ──────────────────────────────────────────────── */
   function rebuild() {
     measure()
     buildBed()
-    buildBend()
     try {
       buildWorld()
     } catch (err) {
@@ -1749,34 +1348,20 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     updateSection()
   }
 
-  function setView(on3d) {
-    if (state.enabled3d === on3d) return
-    state.enabled3d = on3d
-    try {
-      sessionStorage.setItem('prg-view', on3d ? '3d' : 'flat')
-    } catch {}
-    paintView()
-    if (!on3d && state.curl) disableCurl()
-    play(on3d ? 'toggle-on' : 'toggle-off', { volume: 0.9 })
-  }
-  btn3d.addEventListener('click', () => setView(true))
-  btnFlat.addEventListener('click', () => setView(false))
-  btnMotion.addEventListener('click', () => {
-    motionPref = state.still ? 'on' : 'off'
-    store.set('prg-motion', motionPref)
-    state.still = motionStill()
-    paintA11y()
-    play(state.still ? 'toggle-off' : 'toggle-on', { volume: 0.9 })
+  btn3d.addEventListener('click', () => {
+    state.enabled3d = !state.enabled3d
+    btn3d.setAttribute('aria-pressed', String(state.enabled3d))
+    btn3d.textContent = state.enabled3d ? '3D on' : '3D off'
+    if (!state.enabled3d && state.curl) disableCurl()
   })
-  btnSound.addEventListener('click', async () => {
-    soundOn = !soundOn
-    store.set('prg-sound', soundOn ? 'on' : 'off')
-    paintA11y()
-    if (soundOn) {
-      const pl = getPlayer()
-      await pl?.unlock()
-      play('toggle-on', { volume: 0.9 })
-    } else player?.stopAll()
+  btnCurl.addEventListener('click', () => {
+    if (state.curl) {
+      disableCurl()
+      note('')
+    } else {
+      if (!state.enabled3d) btn3d.click()
+      enableCurl()
+    }
   })
 
   let resizeT
@@ -1790,14 +1375,11 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
   root.addEventListener('focusin', onFocusIn)
   root.addEventListener('click', onClick)
   const onReduced = () => {
-    state.still = motionStill()
-    paintA11y()
+    state.still = reduced.matches
   }
   reduced.addEventListener?.('change', onReduced)
 
   rebuild()
-  paintA11y()
-  paintView()
   state.raf = requestAnimationFrame(frame)
 
   return {
@@ -1810,26 +1392,14 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
       root.removeEventListener('click', onClick)
       reduced.removeEventListener?.('change', onReduced)
       hud.remove()
-      a11y.remove()
-      window.removeEventListener('pointerdown', unlockOnce)
-      window.removeEventListener('keydown', unlockOnce)
-      window.removeEventListener('pointermove', onPointerMove)
-      player?.destroy()
       glow.remove()
       progress.remove()
       bed.innerHTML = ''
       for (const sec of state.sections) {
-        if (sec.headEl) {
-          sec.headEl.style.opacity = ''
-          sec.headEl._flyMirrors = null
-        }
-        for (const f of sec.features || []) {
-          f.orig.style.opacity = ''
-          f.orig._flyMirrors = null
-        }
+        if (sec.headEl) sec.headEl.style.opacity = ''
+        for (const f of sec.features || []) f.orig.style.opacity = ''
       }
       typeLayer.innerHTML = ''
-      bendLayer.remove()
       plate.style.transform = ''
       renderer?.dispose()
       wireRenderer?.dispose()
