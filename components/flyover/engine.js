@@ -1133,9 +1133,11 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     if (y < state.s + 80 || y > state.s + state.vh - 120) scrollToSheetY(y - state.vh * 0.4, false)
   }
   function onClick(e) {
+    // Any "#section" link on the page (the sheet, the sticky header, the phone menu)
     const a = e.target.closest && e.target.closest('a[href^="#"]')
-    if (!a || !sheet.contains(a)) return
-    const target = sheet.querySelector(a.getAttribute('href'))
+    if (!a) return
+    let target = null
+    try { target = sheet.querySelector(a.getAttribute('href')) } catch { return }
     if (!target) return
     e.preventDefault()
     scrollToSheetY(offsetIn(target, sheet).y - 40)
@@ -1373,7 +1375,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
   ro.observe(sheet)
   window.addEventListener('resize', onResize)
   root.addEventListener('focusin', onFocusIn)
-  root.addEventListener('click', onClick)
+  document.addEventListener('click', onClick)
   const onReduced = () => {
     state.still = reduced.matches
   }
@@ -1389,7 +1391,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       ro.disconnect()
       window.removeEventListener('resize', onResize)
       root.removeEventListener('focusin', onFocusIn)
-      root.removeEventListener('click', onClick)
+      document.removeEventListener('click', onClick)
       reduced.removeEventListener?.('change', onReduced)
       hud.remove()
       glow.remove()
