@@ -434,6 +434,13 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
       } catch {}
     },
   }
+  function viewPref() {
+    try {
+      return sessionStorage.getItem('prg-view')
+    } catch {
+      return null
+    }
+  }
   // The reader's own choice wins over the system setting, either way
   let motionPref = store.get('prg-motion')
   const motionStill = () => (motionPref === 'off' ? true : motionPref === 'on' ? false : reduced.matches)
@@ -452,7 +459,8 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     tilt: 0,
     calm: false,
     still: motionStill(),
-    enabled3d: store.get('prg-view') !== 'flat',
+    // Every visit opens in 3D. A Flat pick holds for this tab only, so it never hides the 3D next time
+    enabled3d: viewPref() !== 'flat',
     curl: false,
     active: -1,
     pulse: 0,
@@ -740,8 +748,8 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
   const SEG_L = [160, 180, 3200]
   const SEG_D = [9, 9, 8]
   const bend = { segs: [], hinges: [], on: false }
-  // The top-edge curl is switched off for now; set to true to bring it back
-  const CURL_ON = false
+  // The top-edge curl; set to false to switch it off
+  const CURL_ON = true
 
   function fade(node, v) {
     node.style.opacity = v
@@ -1699,7 +1707,9 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
   function setView(on3d) {
     if (state.enabled3d === on3d) return
     state.enabled3d = on3d
-    store.set('prg-view', on3d ? '3d' : 'flat')
+    try {
+      sessionStorage.setItem('prg-view', on3d ? '3d' : 'flat')
+    } catch {}
     paintView()
     if (!on3d && state.curl) disableCurl()
     play(on3d ? 'toggle-on' : 'toggle-off', { volume: 0.9 })
