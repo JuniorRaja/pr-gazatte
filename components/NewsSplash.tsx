@@ -17,7 +17,9 @@ export default function NewsSplash() {
   useEffect(() => {
     let didLock = false
     try {
-      if (!localStorage.getItem('prg-intro')) {
+      // ?intro in the address replays the opener for people who have seen it.
+      const replay = new URLSearchParams(window.location.search).has('intro')
+      if (replay || !localStorage.getItem('prg-intro')) {
         setVisible(true)
         localStorage.setItem('prg-intro', '1')
         document.body.style.overflow = 'hidden'

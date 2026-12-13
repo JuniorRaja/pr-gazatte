@@ -99,6 +99,40 @@
 /* Opacity on a 3D parent would flatten it, so fade the leaves */
 .fly-bed > *, .fly-type > * { position: absolute; }
 
+/* ── Bend: hinged strips of a copy of the page, curling up past the bend line ── */
+.fly-bend {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.fly-bend-seg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--fly-w);
+  overflow: hidden;
+  transform-origin: 0 0;
+  box-shadow: 1px 0 0 rgba(0, 0, 0, 0.5), -1px 0 0 rgba(0, 0, 0, 0.5);
+}
+.fly-bend .fly-bend-sheet {
+  box-shadow: none;
+  will-change: transform;
+}
+.fly-bend-sheet,
+.fly-bend-sheet * { pointer-events: none !important; }
+.fly-curling .fly-bend { display: none; }
+
+/* Lifted pieces ride the curl, pinned at their bottom edge */
+.fly-title,
+.fly-feature {
+  transform-origin: 50% 100%;
+  transform: var(--bend, none);
+}
+
 .fly-ruler {
   width: 48px;
   top: 0;
@@ -311,6 +345,42 @@
 .fly-hud a:focus-visible { outline: 2px solid var(--chapter); outline-offset: 2px; }
 .fly-hud-note { color: rgba(244, 239, 230, 0.75); max-width: 52ch; }
 
+/* ── Motion and sound switches ───────────────────────────────── */
+.fly-a11y {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(14, 14, 12, 0.82);
+  border: 1px solid rgba(244, 239, 230, 0.25);
+  backdrop-filter: blur(6px);
+}
+.fly-a11y button {
+  min-height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(244, 239, 230, 0.4);
+  background: transparent;
+  color: var(--fly-cream);
+  font: 400 12px/1 var(--font-mono, 'JetBrains Mono'), ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.fly-a11y button[hidden] { display: none; }
+.fly-a11y button i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+.fly-a11y button[aria-pressed='true'] i { background: var(--chapter); border-color: var(--chapter); }
+.fly-a11y button:focus-visible { outline: 2px solid var(--chapter); outline-offset: 2px; }
+
 .fly-progress {
   position: fixed;
   left: 0;
@@ -326,7 +396,8 @@
 .fly-noworld .fly-world { background: radial-gradient(ellipse at 50% 30%, #1d1a16, #0e0e0c 70%); }
 
 @media (max-width: 759px) {
-  .fly-hud { left: 8px; right: 8px; bottom: 8px; max-width: none; padding: 8px 10px; }
+  .fly-hud { left: 8px; right: 8px; bottom: 66px; max-width: none; padding: 8px 10px; }
+  .fly-a11y { right: 8px; bottom: 8px; }
   .fly-hud-brand { display: none; }
 
   .fly-title-lift { transform: translateZ(calc(1px + var(--lift, 0) * 80px)) rotateX(calc(var(--tilt) * -0.82 * var(--lift, 0))); }

@@ -15,9 +15,14 @@ export default function Flyover({ children }: { children: ReactNode }) {
     let alive = true
     let destroy: (() => void) | undefined
     ;(async () => {
-      const [THREE, { createFlyover }] = await Promise.all([import('three'), import('./engine.js')])
+      const [THREE, { createFlyover }, sfx] = await Promise.all([
+        import('three'),
+        import('./engine.js'),
+        // Sounds are synthesized in the browser (no audio files); off until the reader turns them on
+        import('uisfx').then((m) => m.createUISFX).catch(() => undefined),
+      ])
       if (!alive || !rootRef.current) return
-      const fly = createFlyover({ root: rootRef.current, THREE, homeHref: '/' })
+      const fly = createFlyover({ root: rootRef.current, THREE, homeHref: '/flat', sfx })
       destroy = () => fly.destroy()
     })()
     return () => {
