@@ -407,7 +407,7 @@ function buildSkyline(THREE, mat, y0, y1, x, calm) {
  * @param {object} opts
  * @param {HTMLElement} opts.root   element with .fly-world canvas, .fly-stage > .fly-plate > (.fly-bed, .fly-sheet, .fly-type), .fly-spacer
  * @param {any} opts.THREE          three.js namespace
- * @param {string} [opts.homeHref]  link for "Read it flat"
+ * @param {string} [opts.homeHref]  unused, kept so older callers still work
  * @param {Function} [opts.sfx]     createUISFX from the uisfx package; no sound button without it
  */
 export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
@@ -434,6 +434,13 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
       } catch {}
     },
   }
+  function viewPref() {
+    try {
+      return sessionStorage.getItem('prg-view')
+    } catch {
+      return null
+    }
+  }
   // The reader's own choice wins over the system setting, either way
   let motionPref = store.get('prg-motion')
   const motionStill = () => (motionPref === 'off' ? true : motionPref === 'on' ? false : reduced.matches)
@@ -452,7 +459,8 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     tilt: 0,
     calm: false,
     still: motionStill(),
-    enabled3d: true,
+    // Every visit opens in 3D. A Flat pick holds for this tab only, so it never hides the 3D next time
+    enabled3d: viewPref() !== 'flat',
     curl: false,
     active: -1,
     pulse: 0,
@@ -472,26 +480,31 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
 
   /* ── HUD ─────────────────────────────────────────────────── */
   const hud = el('div', 'fly-hud', root)
+  void homeHref
+  // One small row: where you are, and a 3D / Flat switch the browser remembers
   hud.innerHTML = `
-    <div class="fly-hud-row">
-      <span class="fly-hud-brand">The PR Gazette · Flyover Edition</span>
-      <span class="fly-hud-depth" aria-live="off"><b>0000</b> px · <i>Front page</i></span>
-    </div>
-    <div class="fly-hud-row fly-hud-btns">
-      <button type="button" data-act="3d" aria-pressed="true">3D on</button>
-      <button type="button" data-act="curl" hidden aria-pressed="false" title="Chrome lab: bends the paper with HTML-in-Canvas">Curl · lab</button>
-      <a href="${homeHref}">Read it flat →</a>
-    </div>
-    <div class="fly-hud-note" hidden></div>`
+    <span class="fly-hud-depth" aria-live="off"><i>Front page</i><b>0000</b></span>
+    <span class="fly-view" role="group" aria-label="View">
+      <button type="button" data-view="3d">3D</button><button type="button" data-view="flat">Flat</button>
+    </span>
+    <span class="fly-hud-note" hidden></span>`
   const hudDepth = hud.querySelector('.fly-hud-depth b')
   const hudSection = hud.querySelector('.fly-hud-depth i')
-  const btn3d = hud.querySelector('[data-act="3d"]')
-  const btnCurl = hud.querySelector('[data-act="curl"]')
+  const btn3d = hud.querySelector('[data-view="3d"]')
+  const btnFlat = hud.querySelector('[data-view="flat"]')
+  // The Chrome-only curl lab has no button any more; its code stays dormant
+  const btnCurl = null
   const hudNote = hud.querySelector('.fly-hud-note')
+  function paintView() {
+    btn3d.setAttribute('aria-pressed', String(state.enabled3d))
+    btnFlat.setAttribute('aria-pressed', String(!state.enabled3d))
+  }
   const progress = el('div', 'fly-progress', root)
 
-  /* ── Motion and sound switches, bottom right ─────────────── */
-  const a11y = el('div', 'fly-a11y', root)
+  /* ── Motion and sound switches, in the site footer ────────── */
+  // Footer.tsx leaves an empty [data-fly-switches] slot; without it they sit in the corner
+  const slot = sheet.querySelector('[data-fly-switches]')
+  const a11y = el('div', slot ? 'fly-a11y fly-a11y-foot' : 'fly-a11y', slot || root)
   a11y.setAttribute('role', 'group')
   a11y.setAttribute('aria-label', 'Motion and sound')
   a11y.innerHTML = `<button type="button" data-act="motion"></button><button type="button" data-act="sound"></button>`
@@ -511,8 +524,8 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
   function getPlayer() {
     if (!player && sfx) {
       try {
-        // Zen pack: dry wood, paper and brush textures, the quietest of the packs
-        player = sfx({ pack: 'zen', volume: 1, enabled: true, maxVoices: 6, cooldownMs: 40, preferences: { key: 'prg-sfx' } })
+        // Glass pack: bright, clear pings with sparkle. The zen pack's low pure tones sounded muffled
+        player = sfx({ pack: 'glass', volume: 1, enabled: true, maxVoices: 6, cooldownMs: 40, preferences: { key: 'prg-sfx-glass' } })
       } catch (err) {
         console.warn('[flyover] sound unavailable', err)
         player = null
@@ -534,7 +547,6 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
   window.addEventListener('pointerdown', unlockOnce, { once: true })
   window.addEventListener('keydown', unlockOnce, { once: true })
   const hicApi = htmlInCanvasSupport()
-  if (hicApi) btnCurl.hidden = false
 
   const note = (msg) => {
     hudNote.textContent = msg
@@ -733,9 +745,11 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
   const bendLayer = el('div', 'fly-bend', plate)
   bendLayer.setAttribute('aria-hidden', 'true')
   bendLayer.inert = true
-  const SEG_L = [160, 180, 3200]
+  const SEG_L = [160, 180, 1800]
   const SEG_D = [9, 9, 8]
   const bend = { segs: [], hinges: [], on: false }
+  // The top-edge curl; set to false to switch it off
+  const CURL_ON = true
 
   function fade(node, v) {
     node.style.opacity = v
@@ -748,7 +762,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     bend.on = false
     bendLayer.style.display = 'none'
     // Phones keep the plain tilt: three extra copies of the page cost too much there
-    if (state.calm) return
+    if (state.calm || !CURL_ON || state.glLost) return
     const marks = []
     for (const sec of state.sections) {
       if (sec.headEl) marks.push(sec.headEl)
@@ -857,6 +871,17 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
   const wireCanvas = el('canvas', 'fly-wires')
   wireCanvas.setAttribute('aria-hidden', 'true')
   root.insertBefore(wireCanvas, stage.nextSibling)
+  // If the browser runs short of graphics memory it drops the 3D canvases, and the objects and
+  // strings vanish. The page copies behind the top curl are the heaviest thing on screen, so
+  // let them go for this visit; three.js redraws everything once the browser gives the canvas back.
+  const onGlLost = () => {
+    if (state.glLost) return
+    state.glLost = true
+    console.warn('[flyover] the browser dropped the 3D canvas; turning the top curl off to free memory')
+    buildBend()
+  }
+  worldCanvas.addEventListener('webglcontextlost', onGlLost)
+  wireCanvas.addEventListener('webglcontextlost', onGlLost)
   let wireRenderer = null
   let renderer, scene, camera, rollG, outer, mid, inner, gridMinor, gridMajor
   let props = []
@@ -1203,7 +1228,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
         const inside = st.on ? dy > -vh * 0.95 && dy < vh * 0.62 : dy > -vh * 0.78 && dy < vh * 0.5
         const was = st.on
         st.on = live && near && lift > 0.15 && inside
-        if (st.on !== was) play(st.on ? 'snap' : 'release', { volume: st.on ? 0.55 : 0.4, playbackRate: 0.85 + (st.t % 5) * 0.06, retrigger: 'overlap', cooldownMs: 70 })
+        if (st.on !== was) play(st.on ? 'snap' : 'release', { volume: st.on ? 0.55 : 0.4, playbackRate: 1 + (st.t % 5) * 0.07, retrigger: 'overlap', cooldownMs: 70 })
         // Integrate in small steps so the bounce is the same at any frame rate
         let rem = state.still ? 0 : dt
         if (state.still) {
@@ -1384,7 +1409,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     const sp = Math.abs(state.vel)
     if (sp < 120) state.rest = (state.rest || 0) + dt
     else if (sp > 700) {
-      if ((state.rest || 0) > 0.35) play('swipe', { volume: Math.min(0.9, 0.45 + sp / 8000), playbackRate: state.vel > 0 ? 1 : 0.88 })
+      if ((state.rest || 0) > 0.35) play('swipe', { volume: Math.min(0.9, 0.45 + sp / 8000), playbackRate: state.vel > 0 ? 1.12 : 1 })
       state.rest = 0
     }
     const g = geometry()
@@ -1529,7 +1554,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
       curl.onPaint = onPaint
       state.curl = true
       root.classList.add('fly-curling')
-      btnCurl.setAttribute('aria-pressed', 'true')
+      btnCurl?.setAttribute('aria-pressed', 'true')
       note('Lab mode: the paper is drawn live by Chrome and bent in WebGL. Links are not clickable in this mode yet.')
     } catch (err) {
       console.warn('[flyover] curl unavailable', err)
@@ -1552,7 +1577,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     curl = null
     state.curl = false
     root.classList.remove('fly-curling')
-    btnCurl.setAttribute('aria-pressed', 'false')
+    btnCurl?.setAttribute('aria-pressed', 'false')
   }
 
   function curlFrame(g) {
@@ -1660,7 +1685,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
         if (best < 10 && !st.hover) {
           st.hover = true
           st.v += 5
-          play('hover', { volume: 0.85, playbackRate: 0.8 + (i % 6) * 0.08, retrigger: 'overlap', cooldownMs: 30 })
+          play('hover', { volume: 0.85, playbackRate: 1.05 + (i % 6) * 0.08, retrigger: 'overlap', cooldownMs: 30 })
         } else if (best > 26) st.hover = false
       })
     }
@@ -1690,12 +1715,18 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     updateSection()
   }
 
-  btn3d.addEventListener('click', () => {
-    state.enabled3d = !state.enabled3d
-    btn3d.setAttribute('aria-pressed', String(state.enabled3d))
-    btn3d.textContent = state.enabled3d ? '3D on' : '3D off'
-    if (!state.enabled3d && state.curl) disableCurl()
-  })
+  function setView(on3d) {
+    if (state.enabled3d === on3d) return
+    state.enabled3d = on3d
+    try {
+      sessionStorage.setItem('prg-view', on3d ? '3d' : 'flat')
+    } catch {}
+    paintView()
+    if (!on3d && state.curl) disableCurl()
+    play(on3d ? 'toggle-on' : 'toggle-off', { volume: 0.9 })
+  }
+  btn3d.addEventListener('click', () => setView(true))
+  btnFlat.addEventListener('click', () => setView(false))
   btnMotion.addEventListener('click', () => {
     motionPref = state.still ? 'on' : 'off'
     store.set('prg-motion', motionPref)
@@ -1712,15 +1743,6 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
       await pl?.unlock()
       play('toggle-on', { volume: 0.9 })
     } else player?.stopAll()
-  })
-  btnCurl.addEventListener('click', () => {
-    if (state.curl) {
-      disableCurl()
-      note('')
-    } else {
-      if (!state.enabled3d) btn3d.click()
-      enableCurl()
-    }
   })
 
   let resizeT
@@ -1741,6 +1763,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
 
   rebuild()
   paintA11y()
+  paintView()
   state.raf = requestAnimationFrame(frame)
 
   return {
