@@ -96,7 +96,6 @@ export default function Footer() {
           transition: color 0.15s;
         }
         .ft-nav-link:hover { color: var(--ft-text-hi); }
-        .ft-switches:empty { display: none; }
         @media (max-width: 767px) {
           .ft-col-tech { display: none; }
           .ft-col-edition { display: none; }
@@ -179,8 +178,6 @@ export default function Footer() {
             <a key={label} href={href} className="ft-nav-link">{label}</a>
           ))}
         </div>
-        {/* The flyover fills this with its Motion and Sound switches */}
-        <div className="ft-switches" data-fly-switches="" />
         <span style={{ fontFamily: '"Barlow Condensed", sans-serif', fontSize: '9px', color: 'var(--ft-text-mid)', letterSpacing: '.1em' }}>VOL. I · NO. 1</span>
       </div>
     </footer>
