@@ -206,7 +206,7 @@
   color: var(--fly-cream);
   /* Rises off the bed into the air as its section arrives; wires hang from its inner edge */
   transform-origin: var(--ox) 50%;
-  transform: translateY(-50%) translateZ(calc(var(--lift, 0) * 170px)) rotateX(calc(var(--tilt) * -0.9 * var(--lift, 0)));
+  transform: translateX(var(--nx, 0px)) translateY(-50%) translateZ(calc(var(--lift, 0) * 170px)) rotateX(calc(var(--tilt) * -0.9 * var(--lift, 0)));
   opacity: calc(var(--tf, 0) * (0.25 + var(--lift, 0) * 0.75));
   backface-visibility: hidden;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
@@ -221,7 +221,7 @@
   position: relative;
   font: 900 var(--lt, 34px)/1.04 var(--font-display, 'Bodoni Moda'), serif;
   letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .fly-label-d {
   font: 400 15px/1.45 var(--font-source-serif, 'Source Serif 4'), serif;
@@ -357,6 +357,8 @@
 .fly-a11y-foot button { color: var(--ft-text-hi, rgba(244, 239, 230, 0.75)); border-color: var(--ft-border-rule, rgba(244, 239, 230, 0.3)); }
 .fly-a11y-foot button:hover { color: inherit; border-color: currentColor; }
 .fly-a11y-foot { color: var(--bg); }
+/* Room under the footer's last row so the fixed 3D / Flat panel never covers the switches */
+.fly .fly-sheet .ft-bottom-bar { padding-bottom: 64px; }
 .fly-a11y button {
   min-height: 32px;
   padding: 0 10px;
@@ -398,6 +400,7 @@
 
 @media (max-width: 759px) {
   .fly-hud { left: 8px; bottom: 8px; }
+  .fly .fly-sheet .ft-bottom-bar { padding-bottom: 72px; }
   .fly-a11y { right: 8px; bottom: 8px; }
 
   .fly-title-lift { transform: translateZ(calc(1px + var(--lift, 0) * 80px)) rotateX(calc(var(--tilt) * -0.82 * var(--lift, 0))); }

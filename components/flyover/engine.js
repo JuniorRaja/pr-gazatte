@@ -679,8 +679,18 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
         const item = sec.items.find((it) => !headText.includes(it.text.toLowerCase()) && !it.text.toLowerCase().includes(headText || '\u0000'))
         if (item) sec.labelTarget = { x: left ? item.x - 6 : item.x + item.w + 6, y: item.y + Math.min(14, item.h / 2) }
         lab.innerHTML = `<span class="fly-label-k">${esc((sec.kicker.split('·')[1] || sec.kicker).trim())}</span>${item ? `<span class="fly-label-t">${esc(item.text)}</span>` : ''}<span class="fly-label-d">${esc(sec.dek)}</span>`
+        // Shrink the label's title until its longest word fits, so no word splits mid-way
+        const tEl = lab.querySelector('.fly-label-t')
+        if (tEl) {
+          let size = labelW >= 200 ? 34 : 26
+          while (size > 18 && tEl.scrollWidth > tEl.clientWidth + 1) { size -= 2; tEl.style.fontSize = size + 'px' }
+          if (tEl.scrollWidth > tEl.clientWidth + 1) tEl.style.overflowWrap = 'anywhere'
+        }
         sec.labelEl = lab
+        sec.labelLeft = left
+        sec.nx = 0
         sec.anchor = { x: left ? lx + labelW + 12 : lx - 12, y: ly }
+        sec.anchorX0 = sec.anchor.x
       }
       // The section's own headline lifts off the page: a copy takes its exact place, the original
       // fades out underneath, and the copy stands up into the air. Only one headline shows at a time.
@@ -1157,6 +1167,29 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     }
   }
 
+  // Side labels hang in the air beyond the sheet's edge; perspective can carry them past the
+  // screen edge. Every few frames, slide any lifted label back so it stays fully on screen.
+  function keepLabelsOnScreen() {
+    const gap = 14
+    for (const sec of state.sections) {
+      const lab = sec.labelEl
+      if (!lab || !(sec.liftNow > 0.15)) continue
+      const r = lab.getBoundingClientRect()
+      const w = lab.offsetWidth
+      if (!w || !r.width) continue
+      const k = r.width / w
+      let nx = sec.nx
+      if (r.right > state.vw - gap) nx -= (r.right - (state.vw - gap)) / k
+      else if (r.left < gap) nx += (gap - r.left) / k
+      else if (sec.labelLeft ? nx > 0 && r.left > gap + 30 : nx < 0 && r.right < state.vw - gap - 30) nx *= 0.8
+      nx = Math.max(-w, Math.min(w, nx))
+      if (Math.abs(nx - sec.nx) < 0.5) continue
+      sec.nx = nx
+      lab.style.setProperty('--nx', nx.toFixed(1) + 'px')
+      if (sec.anchor && sec.anchorX0 != null) sec.anchor.x = sec.anchorX0 + nx
+    }
+  }
+
   // Strings pass behind photos: cut each photo's on-screen shape out of the string layer
   const HV = new THREE.Vector3()
   let lastClip = ''
@@ -1386,7 +1419,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
       }
       state.active = idx
       const sec = state.sections[idx]
-      hudSection.textContent = sec.title || 'Front page'
+      hudSection.textContent = sec.title || (idx === 0 ? 'Front page' : 'Colophon')
       root.style.setProperty('--chapter', sec.accent)
       const [r, gg, b] = hexToRgb(sec.accent.startsWith('#') ? sec.accent : SEPIA)
       root.style.setProperty('--chapter-rgb', `${r},${gg},${b}`)
@@ -1417,6 +1450,7 @@ export function createFlyover({ root, THREE, homeHref = '/', sfx = null }) {
     updateBend(g)
     updateSection()
     updateLifts()
+    if (!state.calm && (state.lf = (state.lf || 0) + 1) % 8 === 0) keepLabelsOnScreen()
     // Chapter colour drift, with a brief flash on the grid at each new section
     state.pulse = Math.max(0, state.pulse - dt * 1.2)
     tint.lerp(chapterTarget, 0.04)
