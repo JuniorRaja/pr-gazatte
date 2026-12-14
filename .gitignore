@@ -51,3 +51,5 @@ Thumbs.db
 
 .planning
 .claude
+# Local design experiments, never served
+/experiments

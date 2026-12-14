@@ -177,19 +177,6 @@ export default function Masthead() {
               <span style={{ fontFamily: '"Barlow Condensed", sans-serif', fontSize: '8px', color: 'rgba(244,239,230,0.8)', letterSpacing: '.08em' }}>Chennai · 2024</span>
             </div>
           </div>
-          
-          {/* Featured Inside - hidden everywhere: it stretched this column and left gaps in the other two */}
-          <div className="hidden" style={{ marginTop: '20px', paddingTop: '16px', borderTop: '2px solid var(--fg)' }}>
-            <div style={{ fontFamily: '"Barlow Condensed", sans-serif', fontSize: '9px', letterSpacing: '.15em', textTransform: 'uppercase', color: 'var(--accent)', borderBottom: '1px solid var(--accent)', paddingBottom: '4px', marginBottom: '14px' }}>Featured Inside</div>
-
-            {/* Books Feature */}
-            <div>
-              <div style={{ fontFamily: '"Barlow Condensed", sans-serif', fontSize: 'clamp(9px, 2vw, 10px)', color: 'var(--accent)', fontWeight: 700, marginBottom: '4px' }}>p.7 · Books</div>
-              <h3 style={{ fontFamily: '"Bodoni Moda", serif', fontSize: 'clamp(14px, 3vw, 16px)', fontWeight: 700, lineHeight: 1.2, color: 'var(--fg)', margin: '0 0 6px' }}>The Bookshelf Speaks First.</h3>
-              <p style={{ fontFamily: '"Source Serif 4", serif', fontSize: 'clamp(11px, 2.3vw, 12px)', lineHeight: 1.5, color: 'var(--fg)', margin: '0 0 6px' }}>47 books and counting. Three open right now. The shelf is not a display; it is a working document.</p>
-              <a href="#books" style={{ fontFamily: '"Barlow Condensed", sans-serif', fontSize: '9px', color: 'var(--accent)', textDecoration: 'none', fontStyle: 'italic' }}>Continue reading → p.7</a>
-            </div>
-          </div>
         </div>
 
       </div>

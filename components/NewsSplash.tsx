@@ -13,6 +13,7 @@ export default function NewsSplash() {
   const [visible, setVisible] = useState(false)
   const [exiting, setExiting] = useState(false)
   const exitingRef = useRef(false)
+  const clothRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     let didLock = false
@@ -30,6 +31,26 @@ export default function NewsSplash() {
       if (didLock) document.body.style.overflow = ''
     }
   }, [])
+
+  // The cloth uses the npm three that the flyover also loads, so it is fetched once
+  useEffect(() => {
+    if (!visible) return
+    let alive = true
+    let stop: (() => void) | undefined
+    ;(async () => {
+      const [THREE, { startCloth }] = await Promise.all([import('three'), import('./wovenCloth.js')])
+      if (!alive || !clothRef.current) return
+      try {
+        stop = startCloth(clothRef.current, THREE)
+      } catch (err) {
+        console.warn('[splash] cloth unavailable', err)
+      }
+    })()
+    return () => {
+      alive = false
+      stop?.()
+    }
+  }, [visible])
 
   const dismiss = useCallback((method: 'button' | 'backdrop' | 'escape' = 'backdrop') => {
     if (exitingRef.current) return
@@ -61,14 +82,9 @@ export default function NewsSplash() {
       aria-label="Welcome to The PR Gazette"
       onClick={() => dismiss('backdrop')}
     >
-      <iframe
-        className="splash-cloth"
-        src="/woven-cloth-opener.html"
-        title="The PR Gazette, woven into a banner of cloth"
-        sandbox="allow-scripts"
-        aria-hidden="true"
-        tabIndex={-1}
-      />
+      <div className="splash-cloth" aria-hidden="true">
+        <canvas ref={clothRef} />
+      </div>
 
       <div className="splash-card">
         <h1 className="sr-only">THE PR GAZETTE</h1>
