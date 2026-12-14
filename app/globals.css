@@ -238,10 +238,6 @@ body::after {
   50%       { opacity: 0; }
 }
 
-/* Classifieds — contact link hover (email) */
-.contact-link { transition: padding-left 0.15s; }
-.contact-link:hover { padding-left: 4px; }
-
 /* Classifieds — social link hover */
 .social-link {
   transition: color 0.15s, transform 0.15s;
