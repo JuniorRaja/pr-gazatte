@@ -75,17 +75,19 @@ export function FrontPage() {
       <div className="se-rule" />
 
       <div className="se-lead">
-        <div className="se-lead-story section-padding-x section-padding-y">
+        <div className="se-lead-hed section-padding-x">
           <Kicker>Lead Story · Chennai</Kicker>
           <h1 className="se-hed-xl">
             By Day, He Moves Real Money.
             <br />
             <span className="se-red">By Night, He Ships Experiments.</span>
           </h1>
+        </div>
+        <div className="se-lead-story section-padding-x">
           <p className="se-lede drop-cap">
-            For 7+ years II&apos;m Prasanna Rajendran. For 7+ years I&apos;ve keptapos;ve kept lending software running at a Chennai
-            fintech. First I wrote the code. Now I lead the team that writes it. After hours I build my own
-            tools and run my own servers. On weekends I hunt every ₹5 coin India ever minted.
+            Seven-plus years ago I started writing lending software at a Chennai fintech. Today I lead the
+            team that keeps it running. After hours I build my own tools and run my own servers. On weekends
+            I hunt every ₹5 coin India ever minted.
           </p>
           <p className="se-pull">&ldquo;Same operating system, different tabs.&rdquo;</p>
           <div className="se-cta-row">
@@ -106,7 +108,7 @@ export function FrontPage() {
             alt="Prasanna Rajendran"
             fill
             priority
-            sizes="(max-width: 1023px) 100vw, 30vw"
+            sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 34vw"
             style={{ objectFit: 'cover', objectPosition: 'center 20%', filter: 'grayscale(0.9) sepia(0.45) contrast(1.1) brightness(0.85)' }}
           />
           <span className="se-photo-cap">Prasanna Rajendran · The Editor · Chennai</span>
@@ -125,6 +127,11 @@ export function FrontPage() {
             <div><span>Engineers led</span><b>8</b></div>
             <div><span>Things self-hosted</span><b>{services.length}</b></div>
             <div><span>Countries</span><b>{countries.length}</b></div>
+          </div>
+          <div className="se-wire">
+            <div><span>Filed from</span><b>Chennai · IST</b></div>
+            <div><span>Speaks</span><b>English, Tamil, Hindi, Telugu</b></div>
+            <div><span>Best wire</span><b>hello@prasannar.com</b></div>
           </div>
         </nav>
       </div>
@@ -164,6 +171,11 @@ export function TheWork() {
               </li>
             ))}
           </ol>
+          <div className="se-stats">
+            <div><b>7+</b><span>Years, one fintech</span></div>
+            <div><b>8</b><span>Engineers led</span></div>
+            <div><b>6+</b><span>Certifications</span></div>
+          </div>
           <ReadMore to="career" />
         </article>
 
