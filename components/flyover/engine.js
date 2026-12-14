@@ -404,7 +404,8 @@ export function createFlyover({ root, THREE, homeHref = '/', onEvent = () => {} 
   const hudNote = hud.querySelector('.fly-hud-note')
   const progress = el('div', 'fly-progress', root)
   const hicApi = htmlInCanvasSupport()
-  if (hicApi) btnCurl.hidden = false
+  // Curl lab stays hidden: it only works behind a Chrome flag and links break in it
+  // if (hicApi) btnCurl.hidden = false
 
   const note = (msg) => {
     hudNote.textContent = msg
