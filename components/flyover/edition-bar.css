@@ -1,0 +1,44 @@
+/* The small edition toolbar, bottom left. Shared by the 3D page ("/") and the flat page ("/flat"). */
+.fly-hud {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 6px 8px;
+  background: rgba(14, 14, 12, 0.82);
+  color: var(--fly-cream, #f4efe6);
+  border: 1px solid rgba(244, 239, 230, 0.25);
+  border-top: 2px solid var(--chapter, #c1272d);
+  backdrop-filter: blur(6px);
+  font: 400 10.5px/1.25 var(--font-mono, 'JetBrains Mono'), ui-monospace, monospace;
+  transition: border-color 0.6s;
+}
+.fly-hud-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.fly-hud-brand { font: 700 11px/1 var(--font-condensed, 'Barlow Condensed'), sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.fly-hud-depth i { font-style: normal; color: var(--chapter, #c1272d); }
+.fly-hud button,
+.fly-hud a {
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid rgba(244, 239, 230, 0.4);
+  background: transparent;
+  color: var(--fly-cream, #f4efe6);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.fly-hud button[aria-pressed='true'] { background: var(--fly-cream, #f4efe6); color: var(--fly-ink, #0e0e0c); }
+.fly-hud button:focus-visible,
+.fly-hud a:focus-visible { outline: 2px solid var(--chapter, #c1272d); outline-offset: 2px; }
+.fly-hud-note { color: rgba(244, 239, 230, 0.75); max-width: 52ch; }
+
+@media (max-width: 759px) {
+  .fly-hud { left: 8px; bottom: 8px; padding: 5px 6px; }
+  .fly-hud-brand { display: none; }
+}

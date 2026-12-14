@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { track } from '@/lib/analytics'
 import './flyover.css'
+import './edition-bar.css'
 
 // Each event key is sent at most once per page load. Kept outside the component
 // so a remount (or a resize rebuild) can't send the same event again and spike the charts.
