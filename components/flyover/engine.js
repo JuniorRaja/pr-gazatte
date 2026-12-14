@@ -387,7 +387,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
   hud.innerHTML = `
     <div class="fly-hud-row">
       <span class="fly-hud-brand">The PR Gazette · Flyover Edition</span>
-      <span class="fly-hud-depth" aria-live="off"><b>0000</b> px · <i>Front page</i></span>
+      <span class="fly-hud-depth" aria-live="off"><b>P.1 ·</b> <i>Front page</i></span>
     </div>
     <div class="fly-hud-row fly-hud-btns">
       <button type="button" data-act="3d" aria-pressed="true">3D on</button>
@@ -1115,7 +1115,10 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       if (state.active !== -1) state.pulse = 1
       state.active = idx
       const sec = state.sections[idx]
-      hudSection.textContent = sec.title || 'Front page'
+      // Page number and name, like a running head. The colophon has no page number.
+      const total = state.sections.filter((x) => /P\.\d+/.test(x.kicker)).length
+      hudDepth.textContent = /P\.\d+/.test(sec.kicker) ? `P.${sec.page} / ${total} ·` : ''
+      hudSection.textContent = sec.title || sec.kicker || 'Front page'
       root.style.setProperty('--chapter', sec.accent)
       const [r, gg, b] = hexToRgb(sec.accent.startsWith('#') ? sec.accent : SEPIA)
       root.style.setProperty('--chapter-rgb', `${r},${gg},${b}`)
@@ -1152,7 +1155,6 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     }
     applyThree(g, (now - state.t0) / 1000, dt)
     if (state.curl) curlFrame(g)
-    hudDepth.textContent = String(Math.round(state.s)).padStart(4, '0')
     progress.style.transform = `scaleX(${clamp(state.s / Math.max(1, state.H - state.vh), 0, 1)})`
   }
 
