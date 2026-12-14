@@ -14,6 +14,7 @@ import Footer from '@/components/sections/Footer'
 import SectionTracker from '@/components/SectionTracker'
 import SmoothScroll from '@/components/SmoothScroll'
 import BackToTop from '@/components/BackToTop'
+import FlatBar from '@/components/flyover/FlatBar'
 
 export const revalidate = 86400
 
@@ -42,6 +43,7 @@ export default function FlatEdition() {
       <SmoothScroll />
       <SectionTracker sectionIds={SECTION_IDS} />
       <BackToTop />
+      <FlatBar />
       <StickyNav />
       <Masthead />
       <OpEd />
