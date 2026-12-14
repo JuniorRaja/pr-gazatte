@@ -82,7 +82,7 @@ export default function PhotoDesk() {
   const filterClass = showOriginal ? 'np-filter-off' : 'np-filter-light'
 
   return (
-    <section id="photos" style={{ borderBottom: '2px solid var(--fg)', position: 'relative' }}>
+    <section id="photos" data-fly-flat="" style={{ borderBottom: '2px solid var(--fg)', position: 'relative' }}>
       <style>{`
         .pd-nav-btn {
           font-family: ${condensed}; font-size: 11px;

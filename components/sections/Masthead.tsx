@@ -178,10 +178,10 @@ export default function Masthead() {
             </div>
           </div>
           
-          {/* Featured Inside - hidden on mobile */}
-          <div className="hidden md:block" style={{ marginTop: '20px', paddingTop: '16px', borderTop: '2px solid var(--fg)' }}>
+          {/* Featured Inside - hidden everywhere: it stretched this column and left gaps in the other two */}
+          <div className="hidden" style={{ marginTop: '20px', paddingTop: '16px', borderTop: '2px solid var(--fg)' }}>
             <div style={{ fontFamily: '"Barlow Condensed", sans-serif', fontSize: '9px', letterSpacing: '.15em', textTransform: 'uppercase', color: 'var(--accent)', borderBottom: '1px solid var(--accent)', paddingBottom: '4px', marginBottom: '14px' }}>Featured Inside</div>
-            
+
             {/* Books Feature */}
             <div>
               <div style={{ fontFamily: '"Barlow Condensed", sans-serif', fontSize: 'clamp(9px, 2vw, 10px)', color: 'var(--accent)', fontWeight: 700, marginBottom: '4px' }}>p.7 · Books</div>

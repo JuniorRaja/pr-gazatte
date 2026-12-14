@@ -56,6 +56,20 @@ export const countries: Country[] = [
     region: 'Central Europe',
     body: "Bratislava was the quiet one on the route — smaller, slower, overlooked by most who breeze through on a day trip from Vienna. He stayed longer. The old town fits in an afternoon but rewards a full day. A castle on the hill, a city underneath it, and far fewer tourists than it deserved.",
   },
+  {
+    name: 'Malaysia',
+    code: 'MY',
+    year: '2026',
+    region: 'Southeast Asia',
+    body: 'Kuala Lumpur runs on two speeds: glass towers above, hawker stalls below. He came for the skyline and stayed for the food courts. Three cultures share one table here, and every meal proves it. The heat is relentless. The teh tarik makes up for it.',
+  },
+  {
+    name: 'Thailand',
+    code: 'TH',
+    year: '2026',
+    region: 'Southeast Asia',
+    body: 'Bangkok does not ease you in. Traffic, temples, street food and night markets, all at once and all at full volume. He stopped trying to plan it by day two. The best meal of the trip cost less than the coffee back home. The city rewards anyone who just keeps walking.',
+  },
 ]
 
 export const upcomingCountries: Country[] = [

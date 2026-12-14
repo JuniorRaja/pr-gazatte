@@ -487,6 +487,31 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
   /* ── Bed (flat on the plate) and the air layer ───────────── */
   const LABEL_Z = 170
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  // Hover parallax on a lifted title or photo: it tilts toward the mouse and its contents drift.
+  // CSS turns --hx/--hy (-1..1) and --hv (0/1) into the motion; @property eases them.
+  function hoverReset(wrap) {
+    wrap.style.setProperty('--hx', '0')
+    wrap.style.setProperty('--hy', '0')
+    wrap.style.setProperty('--hv', '0')
+  }
+  function hoverTilt(wrap) {
+    const target = wrap.querySelector('.fly-title-paper, .fly-feature-lift')
+    target.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || state.still) return
+      const r = target.getBoundingClientRect()
+      wrap.style.setProperty('--hx', clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1).toFixed(3))
+      wrap.style.setProperty('--hy', clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1).toFixed(3))
+      wrap.style.setProperty('--hv', '1')
+    })
+    target.addEventListener('pointerleave', () => hoverReset(wrap))
+  }
+  /** Only a lifted copy takes the mouse; flat on the page it lets clicks reach the paper. */
+  function setUp(wrap, up) {
+    if (wrap.classList.contains('fly-up') === up) return
+    wrap.classList.toggle('fly-up', up)
+    if (!up) hoverReset(wrap)
+  }
+
   function buildBed() {
     const { W, H, sections, calm } = state
     bed.innerHTML = ''
@@ -557,9 +582,12 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
         copy.removeAttribute('id')
         copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'))
         copy.style.margin = '0'
+        // The original may already be faded from an earlier build: the copy must not inherit that
+        copy.style.opacity = ''
         t.querySelector('.fly-title-paper').appendChild(copy)
         sec.titleEl = t
         sec.headEl = head
+        hoverTilt(t)
       }
       // Photo lift: the section's biggest photo rises off the paper (text blocks stay flat)
       // as each one reaches the middle of the view, then settle back.
@@ -567,6 +595,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       if (sec.i > 0) {
         const picked = []
         const imgs = [...sec.node.querySelectorAll('img')]
+          .filter((img) => !img.closest('[data-fly-flat]'))
           .map((img) => {
             const box = img.closest('figure') || (img.parentElement && img.parentElement.offsetWidth <= img.offsetWidth + 24 ? img.parentElement : img)
             return { n: box, r: offsetIn(box, sheet) }
@@ -588,6 +617,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
           copy.style.opacity = '1'
           wrap.lastChild.appendChild(copy)
           sec.features.push({ wrap, orig: f.n, y: f.r.y, h: f.r.h, r: f.r, sx: left ? -1 : 1, lift: -1 })
+          hoverTilt(wrap)
         }
       }
     })
@@ -845,20 +875,26 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
   }
 
   function updateLifts() {
+    // The original's fade also depends on tiltF, so a change in either one must update it
+    const tf = state.tiltF
     for (const sec of state.sections) {
       for (const f of sec.features || []) {
-        const l = state.tiltF > 0.001 ? liftAt(f.y, f.h) : 0
-        if (Math.abs(l - f.lift) < 0.003) continue
+        const l = tf > 0.001 ? liftAt(f.y, f.h) : 0
+        if (Math.abs(l - f.lift) < 0.003 && Math.abs(tf - (f.tf ?? -1)) < 0.003) continue
         f.lift = l
+        f.tf = tf
         f.wrap.style.setProperty('--lift', l.toFixed(3))
+        setUp(f.wrap, l > 0.5)
         f.orig.style.opacity = l > 0.002 ? String(1 - Math.min(1, l * 4) * state.tiltF) : ''
       }
-      const l = state.tiltF > 0.001 ? liftFor(sec) : 0
+      const l = tf > 0.001 ? liftFor(sec) : 0
       sec.liftNow = l
-      if (Math.abs(l - sec.lift) < 0.003) continue
+      if (Math.abs(l - sec.lift) < 0.003 && Math.abs(tf - (sec.tf ?? -1)) < 0.003) continue
       sec.lift = l
+      sec.tf = tf
       const v = l.toFixed(3)
       sec.titleEl?.style.setProperty('--lift', v)
+      if (sec.titleEl) setUp(sec.titleEl, l > 0.5)
       if (sec.headEl) sec.headEl.style.opacity = l > 0.002 ? String(1 - Math.min(1, l * 4) * state.tiltF) : ''
 
       sec.labelEl?.style.setProperty('--lift', v)

@@ -57,6 +57,8 @@
   pointer-events: auto;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
   transform: translateZ(0.5px);
+  /* Room for the sticky nav, so it never sits over the masthead title */
+  padding-top: 48px;
 }
 .fly-glow {
   position: absolute;
@@ -212,7 +214,8 @@
   display: grid;
   transform-style: preserve-3d;
   transform-origin: 50% 100%;
-  transform: translateZ(calc(1px + var(--lift, 0) * 180px)) rotateX(calc(var(--tilt) * -0.88 * var(--lift, 0)));
+  transform: translateZ(calc(1px + var(--lift, 0) * 180px)) rotateX(calc(var(--tilt) * -0.88 * var(--lift, 0)))
+    rotateY(calc(var(--hx, 0) * 7deg)) rotateX(calc(var(--hy, 0) * -7deg));
 }
 .fly-title-lift > * { grid-area: 1 / 1; }
 .fly-title-paper {
@@ -251,7 +254,7 @@
   transform-origin: 50% 100%;
   /* Hovers up toward you and turns a little, like a print peeling off the page */
   transform: translateZ(calc(1px + var(--lift, 0) * 110px)) rotateX(calc(var(--tilt) * -0.38 * var(--lift, 0)))
-    rotateY(calc(var(--sx, 1) * var(--lift, 0) * 6deg));
+    rotateY(calc(var(--sx, 1) * var(--lift, 0) * 6deg)) rotateY(calc(var(--hx, 0) * 7deg)) rotateX(calc(var(--hy, 0) * -7deg));
   opacity: calc(var(--tf, 0) * min(1, var(--lift, 0) * 4));
   backface-visibility: hidden;
 }
@@ -267,6 +270,28 @@
   opacity: calc(var(--tf, 0) * var(--lift, 0) * 0.4);
 }
 .fly-ruler-sec:empty { width: 70px; padding: 0; }
+
+/* ── Hover parallax on lifted titles and photos ──────────────────
+   The engine sets --hx/--hy (-1..1, mouse inside the card) and --hv (hovered).
+   Registered so they ease instead of jumping. */
+@property --hx { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --hy { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --hv { syntax: '<number>'; inherits: true; initial-value: 0; }
+.fly-title,
+.fly-feature { transition: --hx 0.4s ease-out, --hy 0.4s ease-out, --hv 0.4s ease-out; }
+.fly-up .fly-title-paper,
+.fly-up .fly-feature-lift { pointer-events: auto; }
+/* The card turns toward the mouse: see the rotateY/rotateX on --hx/--hy in the lift transforms above.
+   Its contents drift the other way, a little deeper than the paper */
+.fly-title-paper > * { translate: calc(var(--hx) * 6px) calc(var(--hy) * 4px); }
+.fly-feature-lift > * { overflow: hidden; }
+.fly-feature-lift img {
+  scale: calc(1 + var(--hv) * 0.06);
+  translate: calc(var(--hx) * -8px) calc(var(--hy) * -8px);
+}
+/* The shadow slides away from the mouse */
+.fly-title-shadow,
+.fly-feature-shadow { translate: calc(var(--hx) * -14px) calc(var(--hy) * -10px); }
 
 /* The big filler watermark would be a third copy of the section name */
 .fly .sf-watermark { display: none; }
