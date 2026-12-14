@@ -338,8 +338,10 @@ function buildSkyline(THREE, mat, y0, y1, x, calm) {
  * @param {HTMLElement} opts.root   element with .fly-world canvas, .fly-stage > .fly-plate > (.fly-bed, .fly-sheet, .fly-type), .fly-spacer
  * @param {any} opts.THREE          three.js namespace
  * @param {string} [opts.homeHref]  link for "Read it flat"
+ * @param {(name: string, data?: Record<string, string | number | boolean>, key?: string) => void} [opts.onEvent]
+ *   analytics hook; the caller dedupes by key so each event counts once per visit
  */
-export function createFlyover({ root, THREE, homeHref = '/' }) {
+export function createFlyover({ root, THREE, homeHref = '/', onEvent = () => {} }) {
   const stage = root.querySelector('.fly-stage')
   const plate = root.querySelector('.fly-plate')
   const sheet = root.querySelector('.fly-sheet')
@@ -392,7 +394,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     <div class="fly-hud-row fly-hud-btns">
       <button type="button" data-act="3d" aria-pressed="true">3D on</button>
       <button type="button" data-act="curl" hidden aria-pressed="false" title="Chrome lab: bends the paper with HTML-in-Canvas">Curl · lab</button>
-      <a href="${homeHref}">Read it flat →</a>
+      <a href="${homeHref}" data-act="flat">Read it flat →</a>
     </div>
     <div class="fly-hud-note" hidden></div>`
   const hudDepth = hud.querySelector('.fly-hud-depth b')
@@ -494,8 +496,16 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     wrap.style.setProperty('--hy', '0')
     wrap.style.setProperty('--hv', '0')
   }
-  function hoverTilt(wrap) {
+  // A hover only counts after the mouse rests on the item, so passing over it doesn't count
+  const HOVER_DWELL = 800
+  function hoverTilt(wrap, item) {
     const target = wrap.querySelector('.fly-title-paper, .fly-feature-lift')
+    let dwellT = 0
+    target.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return
+      clearTimeout(dwellT)
+      dwellT = setTimeout(() => onEvent('flyover_hover', { item }, `flyover_hover:${item}`), HOVER_DWELL)
+    })
     target.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' || state.still) return
       const r = target.getBoundingClientRect()
@@ -503,7 +513,10 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       wrap.style.setProperty('--hy', clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1).toFixed(3))
       wrap.style.setProperty('--hv', '1')
     })
-    target.addEventListener('pointerleave', () => hoverReset(wrap))
+    target.addEventListener('pointerleave', () => {
+      clearTimeout(dwellT)
+      hoverReset(wrap)
+    })
   }
   /** Only a lifted copy takes the mouse; flat on the page it lets clicks reach the paper. */
   function setUp(wrap, up) {
@@ -587,7 +600,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
         t.querySelector('.fly-title-paper').appendChild(copy)
         sec.titleEl = t
         sec.headEl = head
-        hoverTilt(t)
+        hoverTilt(t, `${sectionName(sec)}:title`)
       }
       // Photo lift: the section's biggest photo rises off the paper (text blocks stay flat)
       // as each one reaches the middle of the view, then settle back.
@@ -617,7 +630,7 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
           copy.style.opacity = '1'
           wrap.lastChild.appendChild(copy)
           sec.features.push({ wrap, orig: f.n, y: f.r.y, h: f.r.h, r: f.r, sx: left ? -1 : 1, lift: -1 })
-          hoverTilt(wrap)
+          hoverTilt(wrap, `${sectionName(sec)}:${f.kind}`)
         }
       }
     })
@@ -1105,6 +1118,13 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     }
   }
 
+  // A section counts as read only if it stays in view, so fast scrolling past it doesn't count
+  const SECTION_DWELL = 2000
+  let sectionT = 0
+  function sectionName(sec) {
+    return sec.title || sec.kicker || `p${sec.page}`
+  }
+
   const chapterTarget = new THREE.Color(SEPIA)
   const bgTarget = new THREE.Color()
   function updateSection() {
@@ -1115,6 +1135,9 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       if (state.active !== -1) state.pulse = 1
       state.active = idx
       const sec = state.sections[idx]
+      clearTimeout(sectionT)
+      const name = sectionName(sec)
+      sectionT = setTimeout(() => onEvent('flyover_section', { section: name }, `flyover_section:${name}`), SECTION_DWELL)
       // Page number and name, like a running head. The colophon has no page number.
       const total = state.sections.filter((x) => /P\.\d+/.test(x.kicker)).length
       hudDepth.textContent = /P\.\d+/.test(sec.kicker) ? `P.${sec.page} / ${total} ·` : ''
@@ -1393,7 +1416,11 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
     btn3d.setAttribute('aria-pressed', String(state.enabled3d))
     btn3d.textContent = state.enabled3d ? '3D on' : '3D off'
     if (!state.enabled3d && state.curl) disableCurl()
+    const to = state.enabled3d ? 'on' : 'off'
+    onEvent('flyover_3d_toggle', { to }, `flyover_3d_toggle:${to}`)
   })
+  const onFlat = () => onEvent('flyover_read_flat')
+  hud.querySelector('[data-act="flat"]').addEventListener('click', onFlat)
   btnCurl.addEventListener('click', () => {
     if (state.curl) {
       disableCurl()
@@ -1402,6 +1429,8 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
       if (!state.enabled3d) btn3d.click()
       enableCurl()
     }
+    const to = state.curl ? 'on' : 'off'
+    onEvent('flyover_curl_toggle', { to }, `flyover_curl_toggle:${to}`)
   })
 
   let resizeT
@@ -1421,10 +1450,15 @@ export function createFlyover({ root, THREE, homeHref = '/' }) {
 
   rebuild()
   state.raf = requestAnimationFrame(frame)
+  onEvent('flyover_view', {
+    mode: root.classList.contains('fly-noworld') ? 'no_webgl' : state.still ? 'reduced_motion' : state.calm ? '3d_mobile' : '3d',
+    curl_supported: !!hicApi,
+  })
 
   return {
     destroy() {
       cancelAnimationFrame(state.raf)
+      clearTimeout(sectionT)
       disableCurl()
       ro.disconnect()
       window.removeEventListener('resize', onResize)

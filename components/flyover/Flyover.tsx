@@ -1,7 +1,17 @@
 'use client'
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { track } from '@/lib/analytics'
 import './flyover.css'
+
+// Each event key is sent at most once per page load. Kept outside the component
+// so a remount (or a resize rebuild) can't send the same event again and spike the charts.
+const sent = new Set<string>()
+function trackOnce(name: string, data?: Record<string, string | number | boolean>, key = name) {
+  if (sent.has(key)) return
+  sent.add(key)
+  track(name, data)
+}
 
 /**
  * Client island for the 3D flyover. The sheet's children are the real
@@ -17,7 +27,7 @@ export default function Flyover({ children, homeHref = '/flat' }: { children: Re
     ;(async () => {
       const [THREE, { createFlyover }] = await Promise.all([import('three'), import('./engine.js')])
       if (!alive || !rootRef.current) return
-      const fly = createFlyover({ root: rootRef.current, THREE, homeHref })
+      const fly = createFlyover({ root: rootRef.current, THREE, homeHref, onEvent: trackOnce })
       destroy = () => fly.destroy()
     })()
     return () => {
