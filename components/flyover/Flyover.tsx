@@ -8,7 +8,7 @@ import './flyover.css'
  * Gazette sections (server-rendered), so the page stays plain readable HTML.
  * Three.js and the engine load after hydration.
  */
-export default function Flyover({ children }: { children: ReactNode }) {
+export default function Flyover({ children, homeHref = '/flat' }: { children: ReactNode; homeHref?: string }) {
   const rootRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -17,14 +17,14 @@ export default function Flyover({ children }: { children: ReactNode }) {
     ;(async () => {
       const [THREE, { createFlyover }] = await Promise.all([import('three'), import('./engine.js')])
       if (!alive || !rootRef.current) return
-      const fly = createFlyover({ root: rootRef.current, THREE, homeHref: '/' })
+      const fly = createFlyover({ root: rootRef.current, THREE, homeHref })
       destroy = () => fly.destroy()
     })()
     return () => {
       alive = false
       destroy?.()
     }
-  }, [])
+  }, [homeHref])
 
   return (
     <div ref={rootRef} className="fly">

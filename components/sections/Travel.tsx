@@ -38,9 +38,10 @@ export default function Travel() {
     AT: { src: '/pr-austria.webp', caption: 'Vienna — Austria, 2023' },
     HU: { src: '/pr-hungary.webp', caption: 'Budapest — Hungary, 2023' },
     SK: { src: '/pr-slovakia.webp', caption: 'Bratislava — Slovakia, 2023' },
+    CZ: { src: 'https://picsum.photos/seed/prague-old-town/800/400', caption: 'Old Town, Prague — Czech Rep., 2023' },
   }
-  const fallbackImage = { src: 'https://picsum.photos/seed/prague-old-town/800/400', caption: 'Old Town, Prague — Central Europe, 2023' }
-  const activeImage = countryImages[active.code] ?? fallbackImage
+  // Countries without their own photo yet show the travel still, captioned with the country
+  const activeImage = countryImages[active.code] ?? { src: '/pr-travel-still.webp', caption: `${active.name}, ${active.year}` }
 
   return (
     <section id="travel" style={{ borderBottom: '2px solid var(--fg)' }}>
@@ -295,7 +296,7 @@ export default function Travel() {
           borderTop: '2px solid var(--accent)',
           paddingTop: '12px',
         }}>
-          He plans the flight. The rest, he figures out on arrival. Seven countries in, the method hasn&apos;t failed him yet — it&apos;s just produced better stories than any guidebook could have written.
+          He plans the flight. The rest, he figures out on arrival. Nine countries in, the method hasn&apos;t failed him yet — it&apos;s just produced better stories than any guidebook could have written.
         </p>
       </div>
 
@@ -303,7 +304,7 @@ export default function Travel() {
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(14,14,12,0.03)', borderTop: '1px solid rgba(14,14,12,0.15)', borderBottom: '1px solid rgba(14,14,12,0.15)', padding: '12px 16px' }}>
         <span style={{ fontFamily: condensed, fontSize: '20px', color: 'var(--accent)', lineHeight: 1, flexShrink: 0 }}>&ldquo;</span>
         <p style={{ fontFamily: serif, fontSize: '13px', fontStyle: 'italic', lineHeight: 1.6, color: 'var(--fg)', margin: 0, opacity: 0.85 }}>
-          Seven countries across four continents — two more on the horizon for 2026. The count is not the point. But it keeps growing anyway.
+          Nine countries across four continents — two more on the horizon for 2026. The count is not the point. But it keeps growing anyway.
         </p>
         <span style={{ fontFamily: condensed, fontSize: '20px', color: 'var(--accent)', lineHeight: 1, flexShrink: 0, alignSelf: 'flex-end' }}>&rdquo;</span>
       </div>
@@ -357,7 +358,7 @@ export default function Travel() {
             margin: '0 0 16px',
             textAlign: 'justify',
           }}>
-            Seven countries across three years. The pace is not frantic. He&apos;s not chasing a number. But the number keeps growing anyway, quietly, the way good habits do.
+            Nine countries across five years. The pace is not frantic. He&apos;s not chasing a number. But the number keeps growing anyway, quietly, the way good habits do.
           </p>
 
           {/* Pull quote */}
@@ -505,7 +506,7 @@ export default function Travel() {
             color: 'var(--sepia)',
             marginBottom: '4px',
           }}>
-            Travel Record · 2022 – 2023 · Tap any country to read
+            Travel Record · 2022 – 2026 · Tap any country to read
           </div>
 
           {/* Interactive timeline */}
