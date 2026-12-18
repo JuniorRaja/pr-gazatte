@@ -87,7 +87,7 @@ export default function NewsSplash() {
       </div>
 
       <div className="splash-card">
-        <h1 className="sr-only">THE PR GAZETTE</h1>
+        <p className="sr-only">THE PR GAZETTE</p>
         <p className="splash-edition">◆ &nbsp; Delivered This Morning &nbsp; ◆</p>
 
         <div className="splash-body">

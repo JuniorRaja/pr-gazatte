@@ -1,7 +1,9 @@
 /* The PR Gazette — 3D flyover. Shared by /flyover and the standalone preview. */
 
+/* --fly-w mirrors measure() in engine.js, so the sheet has its final width before
+   the engine runs. A different width here reflows the page when it starts (layout shift). */
 .fly {
-  --fly-w: 1200px;
+  --fly-w: clamp(1000px, 74vw, 1320px);
   --tilt: 0deg;
   --tf: 0;
   --chapter: #8a7c6e;
@@ -9,6 +11,17 @@
   --fly-ink: #0e0e0c;
   --fly-cream: #f4efe6;
   position: relative;
+}
+
+@media (max-width: 759.98px) {
+  .fly { --fly-w: 86vw; }
+}
+/* The engine rounds W to whole pixels; match it where CSS round() exists */
+@supports (width: round(1px, 1px)) {
+  .fly { --fly-w: clamp(1000px, round(74vw, 1px), 1320px); }
+  @media (max-width: 759.98px) {
+    .fly { --fly-w: round(86vw, 1px); }
+  }
 }
 
 .fly-world,
@@ -36,13 +49,22 @@
 
 .fly-plate {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  /* Box sits where the flat paper sat (centred, top of view), so starting the engine moves
+     no layout box (no layout shift). applyCss() in engine.js adds the rest of the old
+     left:50%/top:50% offset back as its first translate. */
+  left: calc(50% - var(--fly-w) / 2);
+  top: 0;
   width: var(--fly-w);
   transform-origin: 0 0;
   transform-style: preserve-3d;
   will-change: transform;
 }
+
+/* Home page: the sticky nav and the flyover share one grid cell, so the nav sits over the
+   sheet's top padding from first paint. Once the engine runs, the fixed stage puts the sheet
+   at the top of the view under the nav; without this the whole sheet jumps up (layout shift). */
+.fly-home { display: grid; grid-template-columns: minmax(0, 1fr); }
+.fly-home > * { grid-area: 1 / 1; align-self: start; }
 
 /* Before the engine runs, the page reads as a normal flat paper */
 .fly:not(.fly-ready) .fly-stage { position: relative; perspective: none !important; overflow: visible; pointer-events: auto; }

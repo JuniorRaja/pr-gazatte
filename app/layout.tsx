@@ -52,31 +52,12 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://prasannar.com'
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'The PR Gazette — Prasanna Rajendran',
+    default: 'Prasanna Rajendran — Software Engineer & PM | The PR Gazette',
     template: '%s — The PR Gazette',
   },
   description:
-    'Prasanna Rajendran — Chennai-based software engineer and project manager with 7+ years in FinTech. The PR Gazette is his personal portfolio, written as a vintage digital broadsheet.',
+    'Prasanna Rajendran — Chennai software engineer and project manager, 7+ years in FinTech. Projects, career and writing in The PR Gazette.',
   authors: [{ name: 'Prasanna Rajendran', url: SITE_URL }],
-  keywords: [
-    'Prasanna Rajendran',
-    'Prasanna R',
-    'PR Gazette',
-    'prasanna',
-    'Project Manager',
-    'Software Engineer',
-    'FinTech',
-    'Chennai',
-    'India',
-    'Next.js',
-    'TypeScript',
-    '.NET',
-    'gRPC',
-    'Portfolio',
-    'Full Stack Developer',
-    'Tech Lead',
-    'PRasync',
-  ],
   robots: { index: true, follow: true },
   openGraph: {
     type: 'website',
@@ -106,9 +87,9 @@ export const metadata: Metadata = {
   },
 }
 
-const jsonLd = {
-  '@context': 'https://schema.org',
+const person = {
   '@type': 'Person',
+  '@id': `${SITE_URL}/#person`,
   name: 'Prasanna Rajendran',
   alternateName: ['PR', 'Prasanna R', 'PRasync'],
   url: SITE_URL,
@@ -129,20 +110,45 @@ const jsonLd = {
   knowsAbout: ['Software Engineering', 'Project Management', 'FinTech', 'TypeScript', '.NET', 'gRPC'],
 }
 
-// Injects correct favicon set before first paint, then watches data-theme live.
-// Uses document.createElement so the browser fetches the right variant from the start.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    person,
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: 'The PR Gazette',
+      inLanguage: 'en',
+      publisher: { '@id': `${SITE_URL}/#person` },
+    },
+    {
+      '@type': 'ProfilePage',
+      '@id': `${SITE_URL}/#profile`,
+      url: SITE_URL,
+      name: 'Prasanna Rajendran — The PR Gazette',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      mainEntity: { '@id': `${SITE_URL}/#person` },
+    },
+  ],
+}
+
+// The static light favicon links (data-fav="1") stay as React rendered them: changing their href makes
+// React add them back on hydration. For the dark theme, dark copies (data-fav="js") go after them; browsers use the last icon.
 const themeScript = `(function(){
   function fav(t){
-    var d=t==='ink'?'dark':'light',p='/favicon-'+d+'/';
-    document.querySelectorAll('link[data-fav]').forEach(function(el){el.remove()});
-    [{rel:'icon',type:'image/x-icon',href:p+'favicon.ico'},{rel:'icon',type:'image/png',sizes:'16x16',href:p+'favicon-16x16.png'},{rel:'icon',type:'image/png',sizes:'32x32',href:p+'favicon-32x32.png'},{rel:'apple-touch-icon',href:p+'apple-touch-icon.png'}].forEach(function(a){
-      var el=document.createElement('link');
-      el.setAttribute('data-fav','1');
-      Object.keys(a).forEach(function(k){el.setAttribute(k,a[k])});
-      document.head.appendChild(el);
+    document.querySelectorAll('link[data-fav="js"]').forEach(function(el){el.remove()});
+    if(t!=='ink')return;
+    document.querySelectorAll('link[data-fav="1"]').forEach(function(el){
+      var c=el.cloneNode();
+      c.setAttribute('data-fav','js');
+      c.setAttribute('href',el.getAttribute('href').replace('/favicon-light/','/favicon-dark/'));
+      document.head.appendChild(c);
     });
   }
   try{var t=localStorage.getItem('theme')||'newsprint';document.documentElement.setAttribute('data-theme',t);fav(t);}catch(e){}
+  // The favicon links parse after this script, so swap them once the document is parsed
+  document.addEventListener('DOMContentLoaded',function(){fav(document.documentElement.getAttribute('data-theme')||'newsprint')});
   try{if(!localStorage.getItem('prg-intro'))document.documentElement.setAttribute('data-splash','')}catch(e){}
   new MutationObserver(function(ms){
     ms.forEach(function(m){if(m.attributeName==='data-theme')fav(document.documentElement.getAttribute('data-theme')||'newsprint')});
@@ -166,6 +172,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
         <link rel="dns-prefetch" href="https://flagcdn.com" />
+        {/* Static light favicons so crawlers see them; themeScript points them at the active theme */}
+        <link data-fav="1" rel="icon" type="image/x-icon" href="/favicon-light/favicon.ico" />
+        <link data-fav="1" rel="icon" type="image/png" sizes="16x16" href="/favicon-light/favicon-16x16.png" />
+        <link data-fav="1" rel="icon" type="image/png" sizes="32x32" href="/favicon-light/favicon-32x32.png" />
+        <link data-fav="1" rel="apple-touch-icon" href="/favicon-light/apple-touch-icon.png" />
         <link rel="manifest" href="/site.webmanifest" />
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4EFE6" />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0E0C" />
