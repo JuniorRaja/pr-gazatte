@@ -858,7 +858,8 @@ export function createFlyover({ root, THREE, homeHref = '/', onEvent = () => {} 
 
   function applyCss(g) {
     const { s } = state
-    plate.style.transform = `rotateZ(${g.roll}deg) translate3d(${-g.W / 2 + g.dx}px,0,${-g.pull}px) rotateX(${g.tilt}deg) translate3d(0,${-(s + g.R)}px,0)`
+    // First translate: from the plate's CSS box (left: 50% - W/2, top: 0) to the view centre
+    plate.style.transform = `translate3d(${g.W / 2}px,${state.vh / 2}px,0) rotateZ(${g.roll}deg) translate3d(${-g.W / 2 + g.dx}px,0,${-g.pull}px) rotateX(${g.tilt}deg) translate3d(0,${-(s + g.R)}px,0)`
     // Scope the per-frame vars to small layers so the big sheet never restyles
     const tilt = g.tilt.toFixed(2) + 'deg'
     const tf = state.tiltF.toFixed(3)

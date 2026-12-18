@@ -16,6 +16,10 @@ export default function RandomHeadline() {
 
   return (
     <h1 style={{ fontFamily: '"Bodoni Moda", serif', fontSize: 'clamp(24px, 5.5vw, 54px)', fontWeight: 900, lineHeight: 1.0, letterSpacing: '-0.02em', color: 'var(--fg)', margin: '0 0 16px', borderBottom: '2px solid var(--fg)', paddingBottom: '16px' }}>
+      {/* Fixed name inside the H1 so name searches match the main heading every day */}
+      <span style={{ display: 'block', fontFamily: '"Barlow Condensed", sans-serif', fontSize: 'clamp(12px, 1.4vw, 15px)', fontWeight: 600, letterSpacing: '0.18em', textTransform: 'uppercase', lineHeight: 1.2, marginBottom: '10px' }}>
+        Prasanna Rajendran
+      </span>
       {firstParts && <>{firstParts}<br /></>}
       <span style={{ color: 'var(--accent)' }}>{lastPart}</span>
     </h1>
