@@ -75,7 +75,7 @@ export const metadata: Metadata = {
     'Portfolio',
     'Full Stack Developer',
     'Tech Lead',
-    'JuniorRaja',
+    'PRasync',
   ],
   robots: { index: true, follow: true },
   openGraph: {
@@ -110,7 +110,7 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: 'Prasanna Rajendran',
-  alternateName: ['PR', 'Prasanna R', 'JuniorRaja'],
+  alternateName: ['PR', 'Prasanna R', 'PRasync'],
   url: SITE_URL,
   image: `${SITE_URL}/pr-masthead-still-profes.webp`,
   jobTitle: 'Software Engineer & Project Manager',
@@ -123,7 +123,7 @@ const jsonLd = {
   },
   sameAs: [
     'https://linkedin.com/in/rajendranprasanna',
-    'https://github.com/JuniorRaja',
+    'https://github.com/PRasync',
     'https://instagram.com/prasanna.it.seems',
   ],
   knowsAbout: ['Software Engineering', 'Project Management', 'FinTech', 'TypeScript', '.NET', 'gRPC'],

@@ -9,7 +9,7 @@ import { track } from '@/lib/analytics'
 const contacts = [
   { label: 'Primary Wire', value: 'hello@prasannar.com',      href: 'mailto:hello@prasannar.com',                primary: true  },
   { label: 'LinkedIn',     value: '/in/rajendranprasanna',    href: 'https://linkedin.com/in/rajendranprasanna', primary: false },
-  { label: 'GitHub',       value: '@JuniorRaja',              href: 'https://github.com/JuniorRaja',             primary: false },
+  { label: 'GitHub',       value: '@PRasync',              href: 'https://github.com/PRasync',             primary: false },
   { label: 'Instagram',    value: '@prasanna.it.seems',       href: 'https://instagram.com/prasanna.it.seems',  primary: false },
 ]
 

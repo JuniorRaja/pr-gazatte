@@ -1,4 +1,4 @@
-export const CDN_BASE = 'https://cdn.jsdelivr.net/gh/JuniorRaja/static@master'
+export const CDN_BASE = 'https://cdn.jsdelivr.net/gh/PRasync/static@master'
 
 export type PhotoVariant = 'thumb' | 'medium' | 'full'
 
