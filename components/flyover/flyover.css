@@ -65,6 +65,8 @@
    at the top of the view under the nav; without this the whole sheet jumps up (layout shift). */
 .fly-home { display: grid; grid-template-columns: minmax(0, 1fr); }
 .fly-home > * { grid-area: 1 / 1; align-self: start; }
+/* Fixed overlays must not take align-self: start; it shrinks a fixed inset:0 box to its content */
+.fly-home > .splash-root { align-self: stretch; }
 
 /* Before the engine runs, the page reads as a normal flat paper */
 .fly:not(.fly-ready) .fly-stage { position: relative; perspective: none !important; overflow: visible; pointer-events: auto; }
